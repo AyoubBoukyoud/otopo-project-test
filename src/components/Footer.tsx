@@ -14,23 +14,17 @@ export function Footer() {
               {footer.tagline}
             </p>
           </div>
-          <nav aria-label="Social links">
-            <ul className="flex flex-wrap gap-x-6 gap-y-2">
-              {footer.social.map((link) => (
-                <li key={link.label}>
-                  <a
-                    href={link.href}
-                    className="inline-flex min-h-11 items-center text-sm font-semibold text-white/80 hover:text-signal"
-                  >
-                    {link.label}
-                    <span aria-hidden="true" className="ml-1.5">
-                      ↗
-                    </span>
-                  </a>
-                </li>
+          {/* The agency is fictional, so its profiles are names, not dead links. */}
+          <div>
+            <p className="m-0 text-xs font-semibold tracking-[0.14em] text-white/60 uppercase">
+              {footer.socialTitle}
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-white/80">
+              {footer.social.map((name) => (
+                <li key={name}>{name}</li>
               ))}
             </ul>
-          </nav>
+          </div>
         </div>
         <div className="flex flex-col gap-5 pt-8 text-xs leading-relaxed text-white/60 md:flex-row md:items-start md:justify-between">
           <p className="m-0 max-w-[65ch]">{footer.fictional}</p>
