@@ -253,7 +253,7 @@ export function LeadForm() {
                       <FormField
                         id="message"
                         label={contact.fields.message.label}
-                        hint={`20–1,000 characters. ${values.message.length}/1,000`}
+                        hint={`20–1,000 characters. ${values.message.trim().length}/1,000`}
                         error={errors.message}
                         required
                       >
