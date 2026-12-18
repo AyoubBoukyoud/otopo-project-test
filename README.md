@@ -1,6 +1,6 @@
 # Morrowline Studio — landing page
 
-**Live:** _TODO: add the Vercel URL_ · **Repo:** https://github.com/AyoubBoukyoud/otopo-project-test
+**Live:** Deployment pending; Vercel authentication is required · **Repo:** https://github.com/AyoubBoukyoud/otopo-project-test
 
 A one-page, mobile-first site for a fictional digital agency, with a validated lead
 form backed by a single serverless endpoint.
@@ -37,8 +37,8 @@ CI runs lint, format check, tests and build on every push and pull request.
 ## Approach
 
 - **Plan first, then build in page order.** Header and layout shell, then hero,
-  services, social proof, FAQ and finally the form and API, each on its own branch and
-  merged through a pull request.
+  services, social proof, FAQ and finally the form and API. The repository history
+  uses small Conventional Commits on feature branches.
 - **Mobile-first.** Base styles target about 360 px; `md`, `lg` and `xl` add columns.
 - **Content apart from markup.** All copy lives in `src/content/site.ts`, so copy edits
   never touch JSX.
@@ -157,14 +157,14 @@ These were measured locally; they will be re-run on the live URL after deploymen
 
 ## Time spent
 
-| Area             | Hours |
-| ---------------- | ----- |
-| Setup and deploy |       |
-| Sections         |       |
-| Form and API     |       |
-| QA and polish    |       |
-| README           |       |
-| **Total**        |       |
+| Area                                                  | Hours   |
+| ----------------------------------------------------- | ------- |
+| Build, local QA and documentation (14:41–15:14 UTC)   | 0.6     |
+| Final verification and release prep (16:15–16:20 UTC) | 0.1     |
+| **Total tracked time**                                | **0.7** |
+
+Times are based on commit and command timestamps, rounded to the nearest 0.1 hour.
+Untracked gaps are excluded. Live deployment and live-device QA remain to be timed.
 
 ## What I'd improve next
 
