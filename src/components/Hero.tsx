@@ -17,7 +17,12 @@ export function Hero() {
       />
       <div className="site-container grid items-center gap-12 pt-14 pb-20 md:pt-20 md:pb-28 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:pt-24 lg:pb-32">
         <div>
-          <p className="eyebrow text-forest">{hero.eyebrow}</p>
+          <p className="eyebrow text-forest">
+            <span>
+              {hero.eyebrow}
+              <span className="hidden sm:inline"> · {hero.eyebrowDetail}</span>
+            </span>
+          </p>
           <h1
             id="hero-title"
             className="mt-6 max-w-[10ch] text-[clamp(3.15rem,8vw,6.8rem)] leading-[0.91] font-medium tracking-[-0.065em] text-balance"
