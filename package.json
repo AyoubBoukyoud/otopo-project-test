@@ -10,7 +10,9 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "qa:api": "tsx scripts/qa/api.mjs",
+    "qa:browser": "node scripts/qa/browser.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -23,8 +25,11 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "oxlint": "^1.97.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
