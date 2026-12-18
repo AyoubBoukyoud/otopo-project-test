@@ -159,9 +159,9 @@ export const site = {
     submit: 'Send project details',
     sending: 'Sending…',
     retry: 'Try again',
-    successTitle: 'Thanks—your idea is in good hands.',
+    successTitle: 'Thanks—your details look great.',
     successMessage:
-      'We’ve received your project details and will reply within two working days.',
+      'This is a demo site, so nothing was sent or stored. On a live site, the team would reply within two working days.',
     reset: 'Send another message',
     error:
       'We couldn’t send your message. Your details are still here. Please try again.',
