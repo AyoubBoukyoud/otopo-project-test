@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://otopo.ayoubboukyoud.tech/sitemap.xml
