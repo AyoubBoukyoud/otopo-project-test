@@ -174,11 +174,8 @@ export const site = {
   },
   footer: {
     tagline: 'Clear thinking. Thoughtful design. Better websites.',
-    social: [
-      { label: 'LinkedIn', href: 'https://example.com/linkedin' },
-      { label: 'Instagram', href: 'https://example.com/instagram' },
-      { label: 'Are.na', href: 'https://example.com/arena' },
-    ],
+    socialTitle: 'Find us on (fictional profiles)',
+    social: ['LinkedIn', 'Instagram', 'Are.na'],
     fictional:
       'Morrowline Studio is a fictional agency. All names, figures and testimonials on this site are made up.',
     copyright: '© 2026 Morrowline Studio',
