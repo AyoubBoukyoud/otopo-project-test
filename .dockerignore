@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-server
+.git
+.github
+.vercel
+.env*
+docs
+scripts
+Dockerfile
+compose*.yaml
+*.log
