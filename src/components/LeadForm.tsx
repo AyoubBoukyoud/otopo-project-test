@@ -284,10 +284,12 @@ export function LeadForm() {
                     aria-hidden="true"
                     className="absolute -left-[10000px] size-px overflow-hidden"
                   >
-                    <label htmlFor="website">{contact.fields.website.label}</label>
+                    {/* Honeypot. Its id and name avoid words like "website" or "url" that
+                        browsers and password managers autofill for real visitors. */}
+                    <label htmlFor="lead-hp">{contact.fields.website.label}</label>
                     <input
-                      id="website"
-                      name="website"
+                      id="lead-hp"
+                      name="lead_hp"
                       type="text"
                       tabIndex={-1}
                       autoComplete="off"
