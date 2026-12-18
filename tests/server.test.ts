@@ -117,3 +117,23 @@ describe('lead rate limiting', () => {
     expect(take('a', 1000).allowed).toBe(true)
   })
 })
+
+describe('static files', () => {
+  it('serves the home page', async () => {
+    const response = await fetch(baseUrl)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('<title>Home</title>')
+  })
+
+  it('returns a real 404 for unknown pages and files', async () => {
+    const page = await fetch(`${baseUrl}/does-not-exist`)
+    expect(page.status).toBe(404)
+    expect(await page.text()).toContain('Page not found')
+    expect((await fetch(`${baseUrl}/missing.js`)).status).toBe(404)
+  })
+
+  it('blocks path traversal', async () => {
+    const response = await fetch(`${baseUrl}/%2e%2e/%2e%2e/etc/passwd`)
+    expect([403, 404]).toContain(response.status)
+  })
+})
