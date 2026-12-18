@@ -156,13 +156,13 @@ export const site = {
       website: { label: 'Leave this field empty' },
     },
     requiredNote: 'Fields marked required must be completed.',
-    privacyNote: 'Demo only: your details are validated, but never stored or emailed.',
+    privacyNote: 'We keep your details only to reply to this enquiry.',
     submit: 'Send project details',
     sending: 'Sending…',
     retry: 'Try again',
-    successTitle: 'Thanks—your details look great.',
+    successTitle: 'Thanks, we have your details.',
     successMessage:
-      'This is a demo site, so nothing was sent or stored. On a live site, the team would reply within two working days.',
+      'Your message is in our inbox. We’ll reply within two working days.',
     reset: 'Send another message',
     error:
       'We couldn’t send your message. Your details are still here. Please try again.',

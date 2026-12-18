@@ -1,0 +1,394 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { LeadCounts, LeadRecord } from '../../shared/leads'
+import { listLeads, SignedOutError, signOut, type StatusFilter } from './api'
+import { timeAgo } from './format'
+import { LeadDetail } from './LeadDetail'
+import { statusLabels } from './labels'
+import { AdminMark } from './LoginScreen'
+
+const POLL_MS = 30_000
+const filters: StatusFilter[] = ['new', 'contacted', 'archived', 'all']
+const filterLabels: Record<StatusFilter, string> = { ...statusLabels, all: 'All' }
+const emptyCounts: LeadCounts = { all: 0, new: 0, contacted: 0, archived: 0 }
+
+type LoadState = 'loading' | 'ready' | 'error'
+
+export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
+  const [filter, setFilter] = useState<StatusFilter>('new')
+  const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [leads, setLeads] = useState<LeadRecord[]>([])
+  const [counts, setCounts] = useState<LeadCounts>(emptyCounts)
+  const [loadState, setLoadState] = useState<LoadState>('loading')
+  const [refreshing, setRefreshing] = useState(false)
+  const [selected, setSelected] = useState<LeadRecord | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  const [, setClock] = useState(0)
+  const lastTotal = useRef<number | null>(null)
+  const controller = useRef<AbortController | null>(null)
+  const listHeadingRef = useRef<HTMLHeadingElement>(null)
+
+  const handleError = useCallback(
+    (error: unknown) => {
+      if (error instanceof SignedOutError) onSignedOut()
+      return error instanceof SignedOutError
+    },
+    [onSignedOut],
+  )
+
+  const load = useCallback(
+    async (mode: 'initial' | 'refresh') => {
+      controller.current?.abort()
+      const current = new AbortController()
+      controller.current = current
+      if (mode === 'refresh') setRefreshing(true)
+      try {
+        const result = await listLeads(filter, debouncedQuery, current.signal)
+        setLeads(result.leads)
+        setCounts(result.counts)
+        setLoadState('ready')
+        const previous = lastTotal.current
+        if (previous !== null && result.counts.all > previous) {
+          const added = result.counts.all - previous
+          setAnnouncement(`${added} new ${added === 1 ? 'lead' : 'leads'} received.`)
+        }
+        lastTotal.current = result.counts.all
+      } catch (error) {
+        if (current.signal.aborted || handleError(error)) return
+        // A failed background refresh keeps the list that is already on screen.
+        if (mode === 'initial') setLoadState('error')
+        else
+          setAnnouncement('Could not refresh the inbox. Showing the last loaded leads.')
+      } finally {
+        if (controller.current === current) setRefreshing(false)
+      }
+    },
+    [filter, debouncedQuery, handleError],
+  )
+
+  useEffect(() => {
+    if (query === debouncedQuery) return
+    const timer = setTimeout(() => {
+      setLoadState('loading')
+      setDebouncedQuery(query)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [query, debouncedQuery])
+
+  useEffect(() => {
+    // Refetch when the filter or search changes; state is set once the request settles.
+    // oxlint-disable-next-line react/set-state-in-effect
+    void load('initial')
+  }, [load])
+
+  // Poll while the tab is visible, and catch up as soon as it becomes visible again.
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return
+      void load('refresh')
+      setClock((value) => value + 1)
+    }
+    const timer = setInterval(tick, POLL_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [load])
+
+  useEffect(() => () => controller.current?.abort(), [])
+
+  async function handleSignOut() {
+    try {
+      await signOut()
+    } finally {
+      onSignedOut()
+    }
+  }
+
+  function handleChanged(lead: LeadRecord, nextCounts: LeadCounts) {
+    setSelected(lead)
+    setCounts(nextCounts)
+    setLeads((current) =>
+      filter === 'all' || filter === lead.status
+        ? current.map((item) => (item.id === lead.id ? lead : item))
+        : current.filter((item) => item.id !== lead.id),
+    )
+    setAnnouncement(`Moved to ${statusLabels[lead.status]}.`)
+  }
+
+  function handleDeleted(id: string, nextCounts: LeadCounts) {
+    setSelected(null)
+    setCounts(nextCounts)
+    lastTotal.current = nextCounts.all
+    setLeads((current) => current.filter((item) => item.id !== id))
+    setAnnouncement('Lead deleted.')
+    listHeadingRef.current?.focus()
+  }
+
+  function closeDetail() {
+    setSelected(null)
+    listHeadingRef.current?.focus()
+  }
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col">
+      <header className="sticky top-0 z-10 border-b border-line/70 bg-paper/95 backdrop-blur-md">
+        <div className="site-container flex h-16 items-center justify-between gap-3">
+          <AdminMark compact />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => void load('refresh')}
+              disabled={refreshing || loadState === 'loading'}
+              className="button-base px-3 whitespace-nowrap text-muted hover:text-ink disabled:opacity-60 sm:px-4"
+            >
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+            <a
+              href="/api/admin/leads.csv"
+              download
+              className="button-base hidden px-4 text-muted hover:text-ink sm:inline-flex"
+            >
+              Export CSV
+            </a>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="button-base button-secondary px-4 whitespace-nowrap"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
+      <main className="site-container grid flex-1 gap-6 py-6 md:py-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-10">
+        <h1 className="sr-only">Lead inbox</h1>
+        <section
+          aria-labelledby="leads-title"
+          className={selected ? 'hidden lg:block' : undefined}
+        >
+          <div className="flex items-baseline justify-between gap-4">
+            <h2
+              id="leads-title"
+              ref={listHeadingRef}
+              tabIndex={-1}
+              className="text-3xl font-semibold tracking-[-0.04em] focus:outline-none"
+            >
+              Leads
+            </h2>
+            <p className="m-0 text-sm text-muted">
+              {counts.new} new of {counts.all}
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter by status"
+            className="mt-5 flex gap-1 rounded-full border border-line bg-paper-deep/60 p-1"
+          >
+            {filters.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={filter === item}
+                onClick={() => {
+                  if (item === filter) return
+                  setLoadState('loading')
+                  setFilter(item)
+                }}
+                className={`inline-flex min-h-10 flex-auto items-center justify-center gap-1.5 rounded-full px-2.5 whitespace-nowrap text-xs font-semibold transition-colors sm:text-sm ${
+                  filter === item
+                    ? 'bg-ink text-white'
+                    : 'text-muted hover:bg-white hover:text-ink'
+                }`}
+              >
+                {filterLabels[item]}
+                <span className={filter === item ? 'text-signal' : 'text-muted'}>
+                  {counts[item]}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <label
+            htmlFor="lead-search"
+            className="mt-5 mb-2 block text-sm font-semibold"
+          >
+            Search
+          </label>
+          <input
+            id="lead-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Name, email, company or message"
+            maxLength={100}
+            className="form-control"
+          />
+
+          <div className="mt-5">
+            <LeadList
+              leads={leads}
+              loadState={loadState}
+              filter={filter}
+              query={debouncedQuery}
+              selectedId={selected?.id}
+              onSelect={setSelected}
+              onRetry={() => {
+                setLoadState('loading')
+                void load('initial')
+              }}
+            />
+          </div>
+        </section>
+
+        <section
+          aria-label="Lead details"
+          className={selected ? undefined : 'hidden lg:block'}
+        >
+          {selected ? (
+            <LeadDetail
+              key={selected.id}
+              lead={selected}
+              onBack={closeDetail}
+              onChanged={handleChanged}
+              onDeleted={handleDeleted}
+              onError={handleError}
+            />
+          ) : (
+            <div className="grid min-h-[24rem] place-items-center rounded-2xl border border-dashed border-line p-8 text-center lg:sticky lg:top-24">
+              <div>
+                <p className="m-0 font-semibold">No lead selected</p>
+                <p className="mt-1 mb-0 text-sm text-muted">
+                  Choose a lead from the list to read the full message.
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}
+
+type LeadListProps = {
+  leads: LeadRecord[]
+  loadState: LoadState
+  filter: StatusFilter
+  query: string
+  selectedId?: string
+  onSelect: (lead: LeadRecord) => void
+  onRetry: () => void
+}
+
+function LeadList({
+  leads,
+  loadState,
+  filter,
+  query,
+  selectedId,
+  onSelect,
+  onRetry,
+}: LeadListProps) {
+  if (loadState === 'loading') {
+    return (
+      <ul aria-busy="true" aria-label="Loading leads" className="grid gap-2">
+        {[0, 1, 2, 3].map((item) => (
+          <li key={item} className="rounded-xl border border-line/60 bg-white/60 p-4">
+            <div className="h-4 w-2/5 animate-pulse rounded bg-paper-deep" />
+            <div className="mt-3 h-3 w-4/5 animate-pulse rounded bg-paper-deep" />
+            <div className="mt-2 h-3 w-3/5 animate-pulse rounded bg-paper-deep" />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  if (loadState === 'error') {
+    return (
+      <div role="alert" className="rounded-xl border border-error/30 bg-white p-5">
+        <p className="m-0 font-semibold text-error">Could not load leads.</p>
+        <p className="mt-1 text-sm text-muted">Check your connection and try again.</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="button-base button-secondary mt-4"
+        >
+          Try again
+        </button>
+      </div>
+    )
+  }
+
+  if (leads.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-line p-6">
+        <p className="m-0 font-semibold">
+          {query
+            ? `No leads match “${query}”`
+            : filter === 'all'
+              ? 'No leads yet'
+              : `No ${filterLabels[filter].toLowerCase()} leads`}
+        </p>
+        <p className="mt-1 mb-0 text-sm leading-relaxed text-muted">
+          {query
+            ? 'Try a shorter search or another status.'
+            : 'Messages sent through the contact form show up here. The list refreshes every 30 seconds.'}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <ul aria-label="Leads" className="grid gap-2">
+      {leads.map((lead) => {
+        const isSelected = lead.id === selectedId
+        const isNew = lead.status === 'new'
+        return (
+          <li key={lead.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(lead)}
+              aria-current={isSelected ? 'true' : undefined}
+              className={`block w-full rounded-xl border p-4 text-left transition-colors ${
+                isSelected
+                  ? 'border-forest bg-white shadow-[0_12px_32px_-24px_rgba(18,43,39,0.45)]'
+                  : 'border-line/60 bg-white/60 hover:border-line hover:bg-white'
+              }`}
+            >
+              <span className="flex items-baseline justify-between gap-3">
+                <span
+                  className={`truncate ${isNew ? 'font-bold' : 'font-semibold text-ink/85'}`}
+                >
+                  {lead.name}
+                </span>
+                <time dateTime={lead.createdAt} className="shrink-0 text-xs text-muted">
+                  {timeAgo(lead.createdAt)}
+                </time>
+              </span>
+              <span className="mt-1 flex items-center gap-2 text-xs text-muted">
+                {isNew && (
+                  <span className="rounded-full bg-signal px-2 py-0.5 font-bold text-ink">
+                    New
+                  </span>
+                )}
+                <span className="truncate">
+                  {[lead.company, lead.service, lead.budget].filter(Boolean).join(', ')}
+                </span>
+              </span>
+              <span className="mt-2 line-clamp-2 text-sm leading-snug text-muted">
+                {lead.message}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

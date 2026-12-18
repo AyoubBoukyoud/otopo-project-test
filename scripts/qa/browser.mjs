@@ -103,10 +103,10 @@ const loadingState = {
   busy: await page.locator('form').getAttribute('aria-busy'),
   buttonText: await submitButton.textContent(),
 }
-await page.locator('h3', { hasText: 'Thanks—your details look great.' }).waitFor()
+await page.locator('h3', { hasText: 'Thanks, we have your details.' }).waitFor()
 const successState = {
   headingVisible: await page
-    .locator('h3', { hasText: 'Thanks—your details look great.' })
+    .locator('h3', { hasText: 'Thanks, we have your details.' })
     .isVisible(),
   headingFocused: await page.evaluate(() => document.activeElement?.tagName === 'H3'),
 }
