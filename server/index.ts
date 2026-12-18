@@ -4,6 +4,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import leadHandler from '../api/lead.js'
+import { createAdminHandler } from './admin.js'
+import { createLeadStore, type LeadStore } from './leadStore.js'
 
 const MAX_BODY_BYTES = 10 * 1024
 const staticDirectory = resolve(
@@ -52,9 +54,9 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.end(payload)
 }
 
-async function readBody(request: IncomingMessage) {
+async function readBody(request: IncomingMessage, limit = MAX_BODY_BYTES) {
   const contentLength = Number(request.headers['content-length'] ?? 0)
-  if (contentLength > MAX_BODY_BYTES) {
+  if (contentLength > limit) {
     request.resume()
     return null
   }
@@ -66,7 +68,7 @@ async function readBody(request: IncomingMessage) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     size += buffer.length
     // Stop reading as soon as the limit is passed instead of draining the upload.
-    if (size > MAX_BODY_BYTES) return null
+    if (size > limit) return null
     chunks.push(buffer)
   }
 
@@ -76,6 +78,7 @@ async function readBody(request: IncomingMessage) {
 type RateLimitOptions = { max: number; windowMs: number }
 
 const defaultRateLimit: RateLimitOptions = { max: 5, windowMs: 60_000 }
+const loginRateLimit: RateLimitOptions = { max: 10, windowMs: 15 * 60_000 }
 
 /** Fixed-window limiter kept in memory: enough for a single container. */
 export function createRateLimiter({ max, windowMs }: RateLimitOptions) {
@@ -128,6 +131,7 @@ async function handleLead(
   response: ServerResponse,
   takeRateLimit: ReturnType<typeof createRateLimiter>,
   trustProxy: boolean,
+  store: LeadStore,
 ) {
   response.setHeader('Cache-Control', 'no-store')
 
@@ -176,7 +180,11 @@ async function handleLead(
     },
   }
 
-  await leadHandler({ method: request.method, body }, adapter)
+  await leadHandler({ method: request.method, body }, adapter, {
+    saveLead: (lead) => {
+      store.insert(lead)
+    },
+  })
 }
 
 const notFoundPage = `<!doctype html>
@@ -225,7 +233,10 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
     return
   }
 
-  const requestedPath = pathname === '/' ? '/index.html' : pathname
+  // The admin panel is a second Vite entry; serve it at /admin without the .html.
+  const isAdminPage = /^\/admin\/?$/.test(pathname)
+  const requestedPath =
+    pathname === '/' ? '/index.html' : isAdminPage ? '/admin.html' : pathname
   let filePath = resolve(staticDirectory, `.${requestedPath}`)
   if (
     filePath !== staticDirectory &&
@@ -249,6 +260,9 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
   }
 
   response.statusCode = 200
+  if (isAdminPage || pathname === '/admin.html') {
+    response.setHeader('X-Robots-Tag', 'noindex, nofollow')
+  }
   response.setHeader(
     'Content-Type',
     mimeTypes[extname(filePath)] ?? 'application/octet-stream',
@@ -275,13 +289,32 @@ type AppServerOptions = {
   rateLimit?: RateLimitOptions
   /** Read the client address from X-Forwarded-For (only behind a reverse proxy). */
   trustProxy?: boolean
+  /** Where accepted leads are kept. Defaults to SQLite at DATA_DIR/leads.db. */
+  store?: LeadStore
+  /** Password for /admin. The panel is disabled when unset or under 12 characters. */
+  adminPassword?: string
 }
 
 export function createAppServer({
   rateLimit = defaultRateLimit,
   trustProxy = process.env.TRUST_PROXY === '1',
+  store = createLeadStore(),
+  adminPassword = process.env.ADMIN_PASSWORD,
 }: AppServerOptions = {}) {
   const takeRateLimit = createRateLimiter(rateLimit)
+  const takeLoginAttempt = createRateLimiter(loginRateLimit)
+  const handleAdmin = createAdminHandler({
+    store,
+    password: adminPassword,
+    helpers: {
+      sendJson,
+      readBody,
+      isCrossOrigin,
+      isJsonRequest,
+      takeLoginAttempt: (request) =>
+        takeLoginAttempt(clientAddress(request, trustProxy)),
+    },
+  })
 
   return createServer(async (request, response) => {
     setSecurityHeaders(response)
@@ -292,7 +325,9 @@ export function createAppServer({
         response.setHeader('Cache-Control', 'no-store')
         sendJson(response, 200, { ok: true })
       } else if (pathname === '/api/lead') {
-        await handleLead(request, response, takeRateLimit, trustProxy)
+        await handleLead(request, response, takeRateLimit, trustProxy, store)
+      } else if (pathname.startsWith('/api/admin/')) {
+        await handleAdmin(request, response)
       } else {
         await serveStatic(request, response)
       }
@@ -310,7 +345,8 @@ const isEntryPoint =
 
 if (isEntryPoint) {
   const port = Number(process.env.PORT ?? 3000)
-  const server = createAppServer()
+  const store = createLeadStore()
+  const server = createAppServer({ store })
   server.requestTimeout = 15_000
   server.headersTimeout = 10_000
   server.listen(port, '0.0.0.0', () => {
@@ -319,7 +355,10 @@ if (isEntryPoint) {
 
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {
-      server.close(() => process.exit(0))
+      server.close(() => {
+        store.close()
+        process.exit(0)
+      })
     })
   }
 }

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 const staticDir = mkdtempSync(join(tmpdir(), 'otopo-static-'))
 writeFileSync(join(staticDir, 'index.html'), '<!doctype html><title>Home</title>')
 process.env.STATIC_DIR = staticDir
+process.env.LEAD_DB_PATH = ':memory:'
 
 const { createAppServer } = await import('../server/index.js')
 
