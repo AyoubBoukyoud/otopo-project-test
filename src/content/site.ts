@@ -11,7 +11,8 @@ export const site = {
     { label: 'Contact', href: '#contact' },
   ],
   hero: {
-    eyebrow: 'Independent digital agency · Working worldwide',
+    eyebrow: 'Independent digital agency',
+    eyebrowDetail: 'Working worldwide',
     title: 'Websites that turn visitors into clients.',
     description:
       'Morrowline Studio designs and builds fast, accessible sites for growing B2B teams, from first sketch to launch in six weeks.',
