@@ -146,11 +146,16 @@ await page.route('**/api/lead', (route) =>
   }),
 )
 await page.locator('#email').fill('fail@example.com')
-await submitButton.click()
+// Submit from the keyboard: focus must stay on the button through sending and error.
+await submitButton.focus()
+await page.keyboard.press('Enter')
 await page.getByRole('alert').waitFor()
 const errorState = {
   alertVisible: await page.getByRole('alert').isVisible(),
   namePreserved: await page.locator('#name').inputValue(),
+  submitFocused: await page.evaluate(
+    () => document.activeElement?.getAttribute('type') === 'submit',
+  ),
   retryVisible: await page
     .locator('button[type="submit"]', { hasText: 'Try again' })
     .isVisible(),
