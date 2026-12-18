@@ -86,7 +86,7 @@ export function Hero() {
               <strong className="block text-2xl font-medium text-signal">
                 {hero.launchValue}
               </strong>
-              <span className="block max-w-[10ch] text-[0.65rem] leading-tight text-white/80">
+              <span className="block max-w-[12ch] text-xs leading-tight text-white/80">
                 {hero.launchLabel}
               </span>
             </span>
