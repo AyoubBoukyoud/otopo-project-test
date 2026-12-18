@@ -46,20 +46,16 @@ async function readBody(request: IncomingMessage) {
 
   const chunks: Buffer[] = []
   let size = 0
-  let tooLarge = false
 
   for await (const chunk of request) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     size += buffer.length
-    if (size > MAX_BODY_BYTES) {
-      tooLarge = true
-      chunks.length = 0
-    } else if (!tooLarge) {
-      chunks.push(buffer)
-    }
+    // Stop reading as soon as the limit is passed instead of draining the upload.
+    if (size > MAX_BODY_BYTES) return null
+    chunks.push(buffer)
   }
 
-  return tooLarge ? null : Buffer.concat(chunks)
+  return Buffer.concat(chunks)
 }
 
 async function handleLead(request: IncomingMessage, response: ServerResponse) {
@@ -67,6 +63,9 @@ async function handleLead(request: IncomingMessage, response: ServerResponse) {
   response.setHeader('Cache-Control', 'no-store')
 
   if (body === null) {
+    // Close the connection so the client cannot keep streaming the rest of the body.
+    response.setHeader('Connection', 'close')
+    response.once('finish', () => request.destroy())
     sendJson(response, 413, { ok: false, error: 'Payload too large' })
     return
   }
