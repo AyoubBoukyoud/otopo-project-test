@@ -1,5 +1,8 @@
 services:
   web:
+    environment:
+      # Behind Caddy: read the client address from X-Forwarded-For for rate limiting.
+      TRUST_PROXY: '1'
     networks:
       - default
       - proxy

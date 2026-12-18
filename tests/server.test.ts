@@ -86,3 +86,34 @@ describe('POST /api/lead over HTTP', () => {
     expect(response.status).toBe(403)
   })
 })
+
+describe('lead rate limiting', () => {
+  it('returns 429 with Retry-After once a client passes the limit', async () => {
+    const limited = createAppServer({ rateLimit: { max: 2, windowMs: 60_000 } })
+    await new Promise<void>((resolve) => limited.listen(0, '127.0.0.1', resolve))
+    const url = `http://127.0.0.1:${(limited.address() as AddressInfo).port}/api/lead`
+    const send = () =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validLead),
+      })
+
+    expect((await send()).status).toBe(201)
+    expect((await send()).status).toBe(201)
+    const blocked = await send()
+    expect(blocked.status).toBe(429)
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0)
+
+    await new Promise((resolve) => limited.close(resolve))
+  })
+
+  it('starts a new window after it expires', async () => {
+    const { createRateLimiter } = await import('../server/index.js')
+    const take = createRateLimiter({ max: 1, windowMs: 1000 })
+    expect(take('a', 0).allowed).toBe(true)
+    expect(take('a', 500).allowed).toBe(false)
+    expect(take('b', 500).allowed).toBe(true)
+    expect(take('a', 1000).allowed).toBe(true)
+  })
+})

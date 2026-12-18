@@ -58,6 +58,41 @@ async function readBody(request: IncomingMessage) {
   return Buffer.concat(chunks)
 }
 
+type RateLimitOptions = { max: number; windowMs: number }
+
+const defaultRateLimit: RateLimitOptions = { max: 5, windowMs: 60_000 }
+
+/** Fixed-window limiter kept in memory: enough for a single container. */
+export function createRateLimiter({ max, windowMs }: RateLimitOptions) {
+  const hits = new Map<string, { count: number; resetAt: number }>()
+
+  return function take(key: string, now = Date.now()) {
+    if (hits.size > 10_000) {
+      for (const [entryKey, entry] of hits)
+        if (entry.resetAt <= now) hits.delete(entryKey)
+    }
+    const entry = hits.get(key)
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, { count: 1, resetAt: now + windowMs })
+      return { allowed: true, retryAfterSeconds: 0 }
+    }
+    entry.count += 1
+    return {
+      allowed: entry.count <= max,
+      retryAfterSeconds: Math.ceil((entry.resetAt - now) / 1000),
+    }
+  }
+}
+
+function clientAddress(request: IncomingMessage, trustProxy: boolean) {
+  const forwarded = request.headers['x-forwarded-for']
+  if (trustProxy && typeof forwarded === 'string' && forwarded.trim()) {
+    // Caddy appends the real client address last; earlier entries are client-supplied.
+    return forwarded.split(',').at(-1)!.trim()
+  }
+  return request.socket.remoteAddress ?? 'unknown'
+}
+
 function isJsonRequest(request: IncomingMessage) {
   const contentType = request.headers['content-type'] ?? ''
   return contentType.split(';')[0].trim().toLowerCase() === 'application/json'
@@ -73,10 +108,22 @@ function isCrossOrigin(request: IncomingMessage) {
   }
 }
 
-async function handleLead(request: IncomingMessage, response: ServerResponse) {
+async function handleLead(
+  request: IncomingMessage,
+  response: ServerResponse,
+  takeRateLimit: ReturnType<typeof createRateLimiter>,
+  trustProxy: boolean,
+) {
   response.setHeader('Cache-Control', 'no-store')
 
   if (request.method === 'POST') {
+    const limit = takeRateLimit(clientAddress(request, trustProxy))
+    if (!limit.allowed) {
+      request.resume()
+      response.setHeader('Retry-After', String(limit.retryAfterSeconds))
+      sendJson(response, 429, { ok: false, error: 'Too many requests' })
+      return
+    }
     // Requiring JSON forces a CORS preflight, so other sites cannot post leads
     // through their visitors' browsers with a "simple" text/plain request.
     if (isCrossOrigin(request)) {
@@ -183,7 +230,18 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
   stream.pipe(response)
 }
 
-export function createAppServer() {
+type AppServerOptions = {
+  rateLimit?: RateLimitOptions
+  /** Read the client address from X-Forwarded-For (only behind a reverse proxy). */
+  trustProxy?: boolean
+}
+
+export function createAppServer({
+  rateLimit = defaultRateLimit,
+  trustProxy = process.env.TRUST_PROXY === '1',
+}: AppServerOptions = {}) {
+  const takeRateLimit = createRateLimiter(rateLimit)
+
   return createServer(async (request, response) => {
     setSecurityHeaders(response)
 
@@ -193,7 +251,7 @@ export function createAppServer() {
         response.setHeader('Cache-Control', 'no-store')
         sendJson(response, 200, { ok: true })
       } else if (pathname === '/api/lead') {
-        await handleLead(request, response)
+        await handleLead(request, response, takeRateLimit, trustProxy)
       } else {
         await serveStatic(request, response)
       }
