@@ -125,6 +125,13 @@ describe('static files', () => {
     expect(await response.text()).toContain('<title>Home</title>')
   })
 
+  it('sends a strict Content-Security-Policy', async () => {
+    const policy = (await fetch(baseUrl)).headers.get('content-security-policy')
+    expect(policy).toContain("default-src 'self'")
+    expect(policy).toContain("frame-ancestors 'none'")
+    expect(policy).not.toContain('unsafe-inline')
+  })
+
   it('returns a real 404 for unknown pages and files', async () => {
     const page = await fetch(`${baseUrl}/does-not-exist`)
     expect(page.status).toBe(404)
