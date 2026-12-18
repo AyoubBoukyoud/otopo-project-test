@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:5173'
@@ -9,6 +9,7 @@ const browser = await chromium.launch({
   headless: true,
   args: ['--no-sandbox'],
 })
+const axeSource = await readFile('node_modules/axe-core/axe.min.js', 'utf8')
 const report = []
 
 for (const width of [320, 375, 768, 1024, 1440]) {
@@ -18,7 +19,8 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     if (message.type() === 'error') consoleErrors.push(message.text())
   })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
-  await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+  // Evaluate instead of adding a <script> tag, so the page's CSP stays enforced.
+  await page.evaluate(axeSource)
   const axeResults = await page.evaluate(async () => {
     const results = await window.axe.run(document, {
       runOnly: {
