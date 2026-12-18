@@ -152,7 +152,7 @@ export const site = {
         label: 'Tell us about the project',
         placeholder: 'What are you building, and what would a great outcome look like?',
       },
-      website: { label: 'Website' },
+      website: { label: 'Leave this field empty' },
     },
     requiredNote: 'Fields marked required must be completed.',
     privacyNote: 'Demo only: your details are validated, but never stored or emailed.',
