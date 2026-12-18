@@ -1,3 +1,5 @@
+# Production override: joins the Docker network of the existing Caddy reverse proxy.
+# Set PROXY_NETWORK in an untracked .env file next to this file.
 services:
   web:
     environment:
@@ -10,4 +12,4 @@ services:
 networks:
   proxy:
     external: true
-    name: recruitment_default
+    name: ${PROXY_NETWORK:?Set PROXY_NETWORK to the Caddy Docker network name}
