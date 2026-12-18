@@ -58,9 +58,40 @@ async function readBody(request: IncomingMessage) {
   return Buffer.concat(chunks)
 }
 
+function isJsonRequest(request: IncomingMessage) {
+  const contentType = request.headers['content-type'] ?? ''
+  return contentType.split(';')[0].trim().toLowerCase() === 'application/json'
+}
+
+function isCrossOrigin(request: IncomingMessage) {
+  const origin = request.headers.origin
+  if (!origin) return false
+  try {
+    return new URL(origin).host !== request.headers.host
+  } catch {
+    return true
+  }
+}
+
 async function handleLead(request: IncomingMessage, response: ServerResponse) {
-  const body = await readBody(request)
   response.setHeader('Cache-Control', 'no-store')
+
+  if (request.method === 'POST') {
+    // Requiring JSON forces a CORS preflight, so other sites cannot post leads
+    // through their visitors' browsers with a "simple" text/plain request.
+    if (isCrossOrigin(request)) {
+      request.resume()
+      sendJson(response, 403, { ok: false, error: 'Forbidden' })
+      return
+    }
+    if (!isJsonRequest(request)) {
+      request.resume()
+      sendJson(response, 415, { ok: false, error: 'Unsupported media type' })
+      return
+    }
+  }
+
+  const body = await readBody(request)
 
   if (body === null) {
     // Close the connection so the client cannot keep streaming the rest of the body.

@@ -12,6 +12,16 @@ process.env.STATIC_DIR = staticDir
 
 const { createAppServer } = await import('../server/index.js')
 
+const validLead = {
+  name: 'Alex Morgan',
+  email: 'alex@example.com',
+  company: '',
+  service: 'Product UX',
+  budget: '€5–15k',
+  message: 'We need a new website for our growing software company.',
+  website: '',
+}
+
 let server: Server
 let baseUrl: string
 
@@ -26,6 +36,14 @@ afterAll(async () => {
   await new Promise((resolve) => server.close(resolve))
 })
 
+function postLead(body: string, headers: Record<string, string> = {}) {
+  return fetch(`${baseUrl}/api/lead`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body,
+  })
+}
+
 describe('app server', () => {
   it('rejects an oversized chunked body without reading all of it', async () => {
     const status = await new Promise<number>((resolve, reject) => {
@@ -39,5 +57,32 @@ describe('app server', () => {
       // Never call end(): the server must answer without waiting for the rest.
     })
     expect(status).toBe(413)
+  })
+})
+
+describe('POST /api/lead over HTTP', () => {
+  it('accepts a JSON lead from the same origin', async () => {
+    const response = await postLead(JSON.stringify(validLead), {
+      Origin: baseUrl,
+    })
+    expect(response.status).toBe(201)
+  })
+
+  it('rejects bodies that are not JSON', async () => {
+    const response = await postLead(JSON.stringify(validLead), {
+      'Content-Type': 'text/plain',
+    })
+    expect(response.status).toBe(415)
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: 'Unsupported media type',
+    })
+  })
+
+  it('rejects requests from another origin', async () => {
+    const response = await postLead(JSON.stringify(validLead), {
+      Origin: 'https://attacker.example',
+    })
+    expect(response.status).toBe(403)
   })
 })
