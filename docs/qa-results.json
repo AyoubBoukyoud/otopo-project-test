@@ -75,6 +75,7 @@
     "errorState": {
       "alertVisible": true,
       "namePreserved": "Alex Morgan",
+      "submitFocused": true,
       "retryVisible": true
     }
   }
