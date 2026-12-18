@@ -48,7 +48,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
 }
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-await page.goto('http://127.0.0.1:5173', { waitUntil: 'networkidle' })
+await page.goto(baseUrl, { waitUntil: 'networkidle' })
 
 await page.keyboard.press('Tab')
 const skipLinkFocused = await page
@@ -80,6 +80,7 @@ async function fillValidForm() {
 const submitButton = page.locator('button[type="submit"]')
 await submitButton.focus()
 await page.keyboard.press('Enter')
+await page.waitForFunction(() => document.activeElement?.id === 'name')
 const invalidState = {
   errorCount: await page.locator('[aria-invalid="true"]').count(),
   focusedField: await page.evaluate(() => document.activeElement?.id),
@@ -168,7 +169,7 @@ const output = {
     errorState,
   },
 }
-await writeFile('docs/qa-results.json', JSON.stringify(output, null, 2))
+await writeFile('docs/qa-results.json', `${JSON.stringify(output, null, 2)}\n`)
 
 const evidence = await browser.newPage({ viewport: { width: 1000, height: 700 } })
 await evidence.setContent(`<!doctype html>
