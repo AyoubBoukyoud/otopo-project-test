@@ -102,7 +102,9 @@ export function LeadForm() {
                 <p aria-live="polite" aria-atomic="true" className="sr-only">
                   {announcement}
                 </p>
-                <fieldset disabled={isSubmitting} className="contents">
+                {/* Not disabled while sending: disabling would drop keyboard focus to <body>.
+                    useLeadForm already ignores repeat submits. */}
+                <fieldset className="contents">
                   <div className="grid gap-5 md:grid-cols-2">
                     <FormField
                       id="name"
@@ -306,7 +308,8 @@ export function LeadForm() {
                   <div className="mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                     <button
                       type="submit"
-                      className="button-base bg-ink px-6 text-white hover:bg-forest-light disabled:opacity-70"
+                      aria-disabled={isSubmitting}
+                      className="button-base bg-ink px-6 text-white hover:bg-forest-light aria-disabled:cursor-wait aria-disabled:opacity-70"
                     >
                       {isSubmitting && <span aria-hidden="true" className="spinner" />}
                       {isSubmitting
