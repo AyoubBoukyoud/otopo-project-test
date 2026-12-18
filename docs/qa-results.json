@@ -1,0 +1,81 @@
+{
+  "responsive": [
+    {
+      "width": 320,
+      "viewport": 320,
+      "scrollWidth": 320,
+      "h1Count": 1,
+      "missingImageAlt": 0,
+      "consoleErrors": [],
+      "axeViolations": []
+    },
+    {
+      "width": 375,
+      "viewport": 375,
+      "scrollWidth": 375,
+      "h1Count": 1,
+      "missingImageAlt": 0,
+      "consoleErrors": [],
+      "axeViolations": []
+    },
+    {
+      "width": 768,
+      "viewport": 768,
+      "scrollWidth": 768,
+      "h1Count": 1,
+      "missingImageAlt": 0,
+      "consoleErrors": [],
+      "axeViolations": []
+    },
+    {
+      "width": 1024,
+      "viewport": 1024,
+      "scrollWidth": 1024,
+      "h1Count": 1,
+      "missingImageAlt": 0,
+      "consoleErrors": [],
+      "axeViolations": []
+    },
+    {
+      "width": 1440,
+      "viewport": 1440,
+      "scrollWidth": 1440,
+      "h1Count": 1,
+      "missingImageAlt": 0,
+      "consoleErrors": [],
+      "axeViolations": []
+    }
+  ],
+  "interactions": {
+    "skipLinkFocused": true,
+    "mainFocused": true,
+    "faqOpened": true,
+    "faqClosed": true,
+    "invalidState": {
+      "errorCount": 5,
+      "focusedField": "name",
+      "announcement": "5 fields need attention"
+    },
+    "loadingState": {
+      "busy": "true",
+      "buttonText": "Sending…"
+    },
+    "successState": {
+      "headingVisible": true,
+      "headingFocused": true
+    },
+    "resetState": {
+      "nameValue": "",
+      "nameFocused": true
+    },
+    "serverValidationState": {
+      "errorVisible": true,
+      "emailFocused": true
+    },
+    "errorState": {
+      "alertVisible": true,
+      "namePreserved": "Alex Morgan",
+      "retryVisible": true
+    }
+  }
+}
