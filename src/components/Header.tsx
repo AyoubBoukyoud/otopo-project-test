@@ -11,7 +11,7 @@ export function Header() {
         Skip to content
       </a>
       <header className="sticky top-0 z-50 border-b border-line/70 bg-paper/95 backdrop-blur-md">
-        <div className="site-container flex h-20 items-center justify-between gap-3">
+        <div className="site-container flex h-16 items-center justify-between gap-3 md:h-20">
           <Logo />
           <nav aria-label="Main navigation" className="hidden md:block">
             <ul className="flex items-center gap-7">
