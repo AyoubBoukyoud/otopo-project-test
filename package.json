@@ -1,11 +1,13 @@
 {
-  "name": "morrowline-landing",
+  "name": "otopo-landing",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run build:server",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist-server/index.mjs",
+    "start": "node dist-server/index.mjs",
     "lint": "oxlint",
     "test": "vitest run",
     "format": "prettier --write .",
@@ -26,6 +28,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
     "oxlint": "^1.97.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",

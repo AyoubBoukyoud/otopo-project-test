@@ -1,0 +1,10 @@
+services:
+  web:
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: recruitment_default
