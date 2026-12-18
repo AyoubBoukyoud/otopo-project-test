@@ -164,6 +164,35 @@ async function handleLead(
   await leadHandler({ method: request.method, body }, adapter)
 }
 
+const notFoundPage = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found — Morrowline Studio</title>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>This page does not exist. <a href="/">Go to the home page</a>.</p>
+    </main>
+  </body>
+</html>
+`
+
+function sendNotFound(request: IncomingMessage, response: ServerResponse) {
+  response.statusCode = 404
+  response.setHeader('Cache-Control', 'no-cache')
+  if (extname(new URL(request.url ?? '/', 'http://localhost').pathname)) {
+    sendJson(response, 404, { ok: false, error: 'Not found' })
+    return
+  }
+  response.setHeader('Content-Type', 'text/html; charset=utf-8')
+  response.setHeader('Content-Length', Buffer.byteLength(notFoundPage))
+  response.end(request.method === 'HEAD' ? undefined : notFoundPage)
+}
+
 async function serveStatic(request: IncomingMessage, response: ServerResponse) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.setHeader('Allow', 'GET, HEAD')
@@ -199,12 +228,9 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
       fileStat = await stat(filePath)
     }
   } catch {
-    if (extname(pathname)) {
-      sendJson(response, 404, { ok: false, error: 'Not found' })
-      return
-    }
-    filePath = resolve(staticDirectory, 'index.html')
-    fileStat = await stat(filePath)
+    // One-page site: there are no client-side routes, so unknown paths are real 404s.
+    sendNotFound(request, response)
+    return
   }
 
   response.statusCode = 200
