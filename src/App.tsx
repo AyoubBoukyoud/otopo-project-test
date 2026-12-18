@@ -2,6 +2,7 @@ import { Faq } from './components/Faq'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
+import { LeadForm } from './components/LeadForm'
 import { Services } from './components/Services'
 import { SocialProof } from './components/SocialProof'
 
@@ -14,6 +15,7 @@ function App() {
         <Services />
         <SocialProof />
         <Faq />
+        <LeadForm />
       </main>
       <Footer />
     </>
