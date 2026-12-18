@@ -1,181 +1,251 @@
-# Morrowline Studio — landing page
+# OTOPO Agency — landing page practical test
 
-**Live:** Deployment pending; Vercel authentication is required · **Repo:** https://github.com/AyoubBoukyoud/otopo-project-test
+**Live:** https://otopo.ayoubboukyoud.tech · **Repository:** https://github.com/AyoubBoukyoud/otopo-project-test
 
-A one-page, mobile-first site for a fictional digital agency, with a validated lead
-form backed by a single serverless endpoint.
+A fast, accessible one-page website for a fictional digital agency, submitted as
+part of the OTOPO Marketing Agency practical test. The project includes a validated
+lead form, a shared API contract, responsive artwork, automated quality checks and a
+production Docker deployment.
 
-> Morrowline Studio is fictional. Every name, figure, testimonial and email address on
-> the site is made up, and contact addresses use the reserved `example.com` domain.
+> The demonstration brand is **Morrowline Studio**, a fictional agency. All names,
+> figures, testimonials and contact details are invented. Fictional results are kept
+> separate from OTOPO's real company information and client assets.
 
 ![Desktop screenshot](docs/desktop.png)
 
-## Run locally
+## Features
 
-Requires Node 22 or later (`.nvmrc` pins 24).
+- Mobile-first header, hero, services, social proof, FAQ, lead form and footer
+- Shared browser/server validation with matching inline error messages
+- Loading, success, server-validation, failure and timeout states
+- Keyboard-operable controls, visible focus styles and reduced-motion support
+- AVIF/WebP images at three widths with fixed dimensions and responsive sources
+- One container serving the static React bundle and `/api/lead`
+- Non-root runtime, read-only filesystem, health checks and automatic restart
 
-```bash
-npm install
-npx vercel dev     # site + /api/lead together on http://localhost:3000
-npm run dev        # front end only (Vite), on http://localhost:5173
-```
+## Technology
 
-| Script                 | What it does                                           |
-| ---------------------- | ------------------------------------------------------ |
-| `npm test`             | Unit tests for the shared validator and the API        |
-| `npm run lint`         | Lints with oxlint                                      |
-| `npm run format:check` | Checks formatting with Prettier                        |
-| `npm run build`        | Type-checks and builds the production bundle           |
-| `npm run qa:api`       | Calls the real handler over HTTP for every status      |
-| `npm run qa:browser`   | Responsive, axe and keyboard checks in headless Chrome |
+| Choice                     | Reason                                                                  |
+| -------------------------- | ----------------------------------------------------------------------- |
+| Vite + React + TypeScript  | Small static bundle, typed components and no unnecessary router or SSR  |
+| Tailwind CSS Vite plugin   | Mobile-first utilities and centralized design tokens                    |
+| Shared `validateLead()`    | One validation contract for the form and API, with no schema dependency |
+| Node HTTP server           | Serves the production files and adapts the lead handler for a VPS       |
+| Docker multi-stage build   | Reproducible build with a small runtime containing no npm dependencies  |
+| Caddy                      | Existing VPS reverse proxy, automatic HTTPS and response compression    |
+| oxlint + Prettier + Vitest | Consistent code quality and tests for validation and API behavior       |
 
-`qa:browser` expects a running site (`BASE_URL`, default `http://127.0.0.1:5173`) and a
-Chromium binary (`CHROME_PATH`, default `/usr/bin/chromium`).
-
-CI runs lint, format check, tests and build on every push and pull request.
-
-## Approach
-
-- **Plan first, then build in page order.** Header and layout shell, then hero,
-  services, social proof, FAQ and finally the form and API. The repository history
-  uses small Conventional Commits on feature branches.
-- **Mobile-first.** Base styles target about 360 px; `md`, `lg` and `xl` add columns.
-- **Content apart from markup.** All copy lives in `src/content/site.ts`, so copy edits
-  never touch JSX.
-- **One source of truth for validation.** `shared/validateLead.ts` runs in the browser
-  for speed and on the server for safety, so both always show the same messages.
-- **Measure, don't guess.** Every quality claim below comes from a script or report in
-  this repo.
-
-## Tech decisions
-
-| Choice                        | Why                                                                                        | Trade-off                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| Vite + React + TypeScript     | Fast dev server, small bundle; one static page needs no SSR or router                      | React is most of the JS budget                       |
-| Tailwind CSS (Vite plugin)    | Mobile-first utilities, unused classes dropped, design tokens in one `@theme` block        | Long class lists in JSX                              |
-| One Vercel function           | Same repo, same deploy, one URL, no server to run                                          | Tied to Vercel's request/response shape              |
-| Hand-written `validateLead()` | Six fields, zero dependencies, shared by client and server                                 | No schema library conveniences                       |
-| Inline SVG + one raster image | Icons cost no requests; the photo shows the image pipeline (AVIF/WebP, 3 widths, `srcset`) | Image variants are generated once, not at build time |
-| System font stack             | No font request, no layout shift                                                           | Less typographic personality                         |
-| oxlint + Prettier + Vitest    | Fast lint, clean diffs, tests on the one piece of logic both sides share                   | —                                                    |
-
-Not used, on purpose: UI kits, animation libraries, form libraries and state managers.
-Each would add weight to solve a problem this page does not have.
+No UI kit, animation library, form library, state manager, analytics or third-party
+runtime scripts are used.
 
 ## Project structure
 
-```
-api/lead.ts              POST /api/lead: server-side validation
-shared/validateLead.ts   rules used by the form and the API
+```text
+api/lead.ts               lead validation and API response contract
+server/index.ts           static file server, API adapter and health endpoint
+shared/validateLead.ts    validation rules shared by browser and server
 src/
-  components/            one file per section, plus FormField and Logo
-  content/site.ts        all fictional copy
-  hooks/useLeadForm.ts   form state, validation and submit
-  assets/                hero photo as AVIF + WebP at 480/960/1440 px
-tests/                   validator and API unit tests
-scripts/qa/              HTTP and browser QA scripts
-docs/                    screenshots and audit evidence
+  components/             page sections and form controls
+  content/site.ts         fictional copy and service options
+  hooks/useLeadForm.ts    form state, submission and focus management
+  assets/                 responsive AVIF and WebP artwork
+tests/                    validator and API unit tests
+scripts/qa/               HTTP and browser quality checks
+deploy/Caddyfile          production subdomain reverse-proxy block
+Dockerfile                multi-stage production image
+compose.yaml              local and production container definition
+compose.vps.yaml          shared Caddy network on the VPS
 ```
 
-## Form and API
+## Run locally
 
-| Field   | Required | Rule                                                                 |
-| ------- | -------- | -------------------------------------------------------------------- |
-| Name    | Yes      | 2–80 characters after trimming                                       |
-| Email   | Yes      | Basic address pattern, 254 characters max                            |
-| Company | No       | 100 characters max                                                   |
-| Service | Yes      | One of the four services or "Not sure yet"                           |
-| Budget  | Yes      | One of four ranges                                                   |
-| Message | Yes      | 20–1,000 characters, with a live counter                             |
-| website | Honeypot | Must be empty; if filled, the server fakes success and keeps nothing |
+Requires Node 22 or later; `.nvmrc` pins Node 24.
 
-The form checks each field on blur, then on every change after the first submit. On
-submit errors it shows them inline, focuses the first invalid field and announces the
-count in a live region. While sending, the button shows "Sending…", the form is
-`aria-busy` and the request is aborted after 10 s. On success a thank-you panel takes
-focus; on a server or network error a banner offers "Try again" and keeps what was typed.
+```bash
+npm ci
+npm run dev
+```
 
-`POST /api/lead` responses:
+Vite serves the front end at `http://localhost:5173`. To run the complete production
+application, including the API:
 
-| Status | When                                | Body                                               |
-| ------ | ----------------------------------- | -------------------------------------------------- |
-| 201    | Valid lead, or the honeypot was hit | `{ "ok": true, "id": "lead_…" }`                   |
-| 400    | Body is not valid JSON              | `{ "ok": false, "error": "Invalid JSON" }`         |
-| 405    | Not a POST (sends `Allow: POST`)    | `{ "ok": false, "error": "Method not allowed" }`   |
-| 413    | Body over 10 KB                     | `{ "ok": false, "error": "Payload too large" }`    |
-| 422    | Validation failed                   | `{ "ok": false, "errors": { "email": "…" } }`      |
-| 500    | Unexpected failure                  | `{ "ok": false, "error": "Something went wrong" }` |
+```bash
+npm run build
+npm start
+```
 
-The server trims input, ignores unknown keys and never echoes raw input. It logs a
-one-line summary without the message text. **Leads are not stored or emailed.**
+Open `http://localhost:3000`.
 
-**Demo triggers** to see every state on the live site:
+### Docker
 
-- `fail@example.com` makes the server return 500 (error state).
-- `slow@example.com` makes the server wait 3 s (loading state).
+```bash
+docker compose up --build
+```
 
-## Accessibility
+The complete application is available at `http://localhost:3000`. Stop it with
+`docker compose down`.
+
+## Quality commands
+
+| Command                | Purpose                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `npm run lint`         | Run oxlint                                           |
+| `npm run format:check` | Check Prettier formatting                            |
+| `npm test`             | Run validator and API unit tests                     |
+| `npm run build`        | Type-check and build the browser and Node bundles    |
+| `npm run qa:api`       | Exercise the real lead handler over HTTP             |
+| `npm run qa:browser`   | Check responsive layout, axe and keyboard/form flows |
+
+The browser check expects Chromium at `/usr/bin/chromium` and a running site at
+`http://127.0.0.1:5173`. Override these with `CHROME_PATH` and `BASE_URL`:
+
+```bash
+BASE_URL=http://127.0.0.1:3000 npm run qa:browser
+```
+
+CI runs formatting, linting, tests, the production build and a Docker image build on
+every push to `main` and every pull request.
+
+## VPS deployment
+
+The production application lives in `/root/otopo` and joins the existing Caddy
+container's Docker network. It also listens on `127.0.0.1:3000` for local health
+checks. No public application port is exposed; Caddy handles ports 80 and 443.
+
+```bash
+cd /root/otopo
+git pull --ff-only origin main
+docker compose -f compose.yaml -f compose.vps.yaml up -d --build
+```
+
+The `deploy/Caddyfile` site block is included in
+`/root/recruitment/deploy/Caddyfile` on the current VPS. Validate before every reload:
+
+```bash
+docker exec recruitment-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+docker exec recruitment-caddy-1 caddy reload --config /etc/caddy/Caddyfile
+```
+
+Operations:
+
+```bash
+docker ps --filter name=otopo-web
+docker logs --tail=100 otopo-web
+curl http://127.0.0.1:3000/healthz
+docker compose -f compose.yaml -f compose.vps.yaml restart web
+```
+
+### DNS
+
+Add this record at the DNS provider for `ayoubboukyoud.tech`:
+
+| Type | Name    | Value            | TTL   |
+| ---- | ------- | ---------------- | ----- |
+| `A`  | `otopo` | `77.216.166.119` | `300` |
+
+Caddy obtains and renews the HTTPS certificate automatically after DNS propagates.
+No `AAAA` record is required unless IPv6 is configured on the VPS.
+
+## Lead form and API
+
+| Field   | Required | Rule                                                            |
+| ------- | -------- | --------------------------------------------------------------- |
+| Name    | Yes      | 2–80 characters after trimming                                  |
+| Email   | Yes      | Basic address pattern, maximum 254 characters                   |
+| Company | No       | Maximum 100 characters                                          |
+| Service | Yes      | One of four services or “Not sure yet”                          |
+| Budget  | Yes      | One of four ranges                                              |
+| Message | Yes      | 20–1,000 characters with a live counter                         |
+| Website | Honeypot | Must be empty; a filled field receives a quiet success response |
+
+The form validates on blur and on change after the first submission. Invalid fields
+receive linked inline errors, and focus moves to the first invalid control. During
+submission the form is `aria-busy`, duplicate requests are blocked and the request is
+aborted after ten seconds. Success moves focus to the thank-you heading. Server and
+network failures retain the entered values.
+
+### `POST /api/lead`
+
+| Status | Meaning                                    | Response                                           |
+| ------ | ------------------------------------------ | -------------------------------------------------- |
+| `201`  | Valid lead or filled honeypot              | `{ "ok": true, "id": "lead_…" }`                   |
+| `400`  | Malformed JSON                             | `{ "ok": false, "error": "Invalid JSON" }`         |
+| `405`  | Method other than POST, with `Allow: POST` | `{ "ok": false, "error": "Method not allowed" }`   |
+| `413`  | Body larger than 10 KB                     | `{ "ok": false, "error": "Payload too large" }`    |
+| `422`  | Field validation failed                    | `{ "ok": false, "errors": { "email": "…" } }`      |
+| `500`  | Unexpected server failure                  | `{ "ok": false, "error": "Something went wrong" }` |
+
+Input is trimmed, unknown keys are ignored and raw lead content is never echoed.
+Logs contain only a one-line summary without the message text. **Leads are not stored
+or emailed.**
+
+Demo addresses:
+
+- `slow@example.com` waits three seconds to demonstrate the loading state.
+- `fail@example.com` returns `500` to demonstrate error recovery.
+
+## Accessibility and performance
 
 Target: WCAG 2.2 AA.
 
-- Skip link first, then `header`, `nav`, `main` and `footer` landmarks; `lang="en"`.
-- One `h1`, an `h2` per section, `h3` for cards and questions.
-- Visible `:focus-visible` rings on every control; tap targets of at least 44 × 44 px.
-- Every input has a visible label, text marks required fields, and errors are linked
-  with `aria-describedby` and pair an icon with text.
-- The FAQ uses native buttons with `aria-expanded` and `aria-controls`.
-- Decorative SVGs are `aria-hidden`; `prefers-reduced-motion` is respected.
+- Semantic landmarks, one `h1`, ordered section headings and a skip link
+- Visible focus rings and minimum 44 × 44 px interactive targets
+- Real labels, required-field text and `aria-describedby` error associations
+- Native FAQ buttons with `aria-expanded` and `aria-controls`
+- Decorative SVGs hidden from assistive technology and reduced-motion support
+- Responsive images, system fonts, no layout shift and no third-party requests
 
-Results from `npm run qa:browser` on the production build
-([raw results](docs/qa-results.json)):
+Verified against the production Docker container:
 
-- **0 axe violations** at 320, 375, 768, 1024 and 1440 px, and no horizontal scroll.
-- Keyboard: skip link, FAQ toggles, inline errors with focus on the first invalid
-  field, loading, success, server 422 mapping and error banner all pass.
+- **0 axe violations** at 320, 375, 768, 1024 and 1440 px
+- **No horizontal overflow** at any tested width
+- Keyboard skip link, FAQ, validation focus, loading, success, reset, server `422`
+  and error recovery checks passed
+- 20 unit/API tests passed; the container health check passed
 
 ![axe results](docs/axe-results.png)
 
-## Performance
+Lighthouse mobile results from the local production build:
 
-Lighthouse, mobile, production build ([full report](docs/lighthouse/mobile-report.html)):
-
-| Measure                  | Budget   | Actual |
+| Measure                  | Budget   | Result |
 | ------------------------ | -------- | ------ |
 | Performance              | ≥ 95     | 100    |
 | Accessibility            | ≥ 95     | 100    |
 | Best practices           | ≥ 95     | 100    |
 | SEO                      | ≥ 95     | 100    |
-| JavaScript (gzipped)     | < 100 KB | 77 KB  |
-| CSS (gzipped)            | < 15 KB  | 7 KB   |
+| JavaScript, gzipped      | < 100 KB | 77 KB  |
+| CSS, gzipped             | < 15 KB  | 7 KB   |
 | Total first load         | < 300 KB | 106 KB |
 | Largest Contentful Paint | < 2.5 s  | 1.5 s  |
 | Cumulative Layout Shift  | < 0.05   | 0      |
 
-![Lighthouse mobile scores](docs/lighthouse/mobile-scores.png)
+[Full Lighthouse report](docs/lighthouse/mobile-report.html)
 
-These were measured locally; they will be re-run on the live URL after deployment.
+![Lighthouse mobile scores](docs/lighthouse/mobile-scores.png)
 
 ## Time spent
 
-| Area                                                  | Hours   |
-| ----------------------------------------------------- | ------- |
-| Build, local QA and documentation (14:41–15:14 UTC)   | 0.6     |
-| Final verification and release prep (16:15–16:20 UTC) | 0.1     |
-| **Total tracked time**                                | **0.7** |
+| Area                                                             | Hours   |
+| ---------------------------------------------------------------- | ------- |
+| Initial build, local QA and documentation                        | 0.6     |
+| Final verification and release preparation                       | 0.1     |
+| Containerization, VPS configuration and deployment documentation | 0.4     |
+| **Total tracked time**                                           | **1.1** |
 
-Times are based on commit and command timestamps, rounded to the nearest 0.1 hour.
-Untracked gaps are excluded. Live deployment and live-device QA remain to be timed.
+Times are derived from commit and command timestamps and rounded to the nearest 0.1
+hour. Untracked gaps are excluded.
 
-## What I'd improve next
+## What I would improve next
 
-- Store leads (Postgres or a CRM webhook) and send an email notification
-- Bot protection (Cloudflare Turnstile) and rate limiting on `/api/lead`
-- Playwright end-to-end tests in CI, including the keyboard paths
-- Analytics and A/B tests on the hero copy and CTA
-- A headless CMS for copy, translations and a dark mode
+- Persist leads in PostgreSQL and send a notification through a transactional email provider
+- Add rate limiting and Cloudflare Turnstile before accepting real submissions
+- Run Playwright end-to-end tests in CI and add a real-device/screen-reader audit
+- Add privacy-friendly analytics and A/B testing only if required by the project
+- Add a headless CMS, translations and dark mode when content requirements justify them
 
 ## Credits
 
-- Hero photo: [Unsplash](https://images.unsplash.com/photo-1497366754035-f200968a6e72) (Unsplash License),
-  resized and converted to AVIF/WebP with `sharp`.
-- Icons are hand-drawn inline SVG.
+- Hero photo: [Unsplash](https://images.unsplash.com/photo-1497366754035-f200968a6e72),
+  under the Unsplash License; resized and converted with sharp
+- Icons: hand-drawn inline SVG
+- All demonstration copy, statistics and testimonials are fictional
