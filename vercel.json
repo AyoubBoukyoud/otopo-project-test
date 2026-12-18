@@ -1,0 +1,8 @@
+{
+  "headers": [
+    {
+      "source": "/api/lead",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    }
+  ]
+}
