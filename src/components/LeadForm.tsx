@@ -102,7 +102,9 @@ export function LeadForm() {
                 <p aria-live="polite" aria-atomic="true" className="sr-only">
                   {announcement}
                 </p>
-                <fieldset disabled={isSubmitting} className="contents">
+                {/* Not disabled while sending: disabling would drop keyboard focus to <body>.
+                    useLeadForm already ignores repeat submits. */}
+                <fieldset className="contents">
                   <div className="grid gap-5 md:grid-cols-2">
                     <FormField
                       id="name"
@@ -251,7 +253,7 @@ export function LeadForm() {
                       <FormField
                         id="message"
                         label={contact.fields.message.label}
-                        hint={`20–1,000 characters. ${values.message.length}/1,000`}
+                        hint={`20–1,000 characters. ${values.message.trim().length}/1,000`}
                         error={errors.message}
                         required
                       >
@@ -282,10 +284,12 @@ export function LeadForm() {
                     aria-hidden="true"
                     className="absolute -left-[10000px] size-px overflow-hidden"
                   >
-                    <label htmlFor="website">{contact.fields.website.label}</label>
+                    {/* Honeypot. Its id and name avoid words like "website" or "url" that
+                        browsers and password managers autofill for real visitors. */}
+                    <label htmlFor="lead-hp">{contact.fields.website.label}</label>
                     <input
-                      id="website"
-                      name="website"
+                      id="lead-hp"
+                      name="lead_hp"
                       type="text"
                       tabIndex={-1}
                       autoComplete="off"
@@ -306,7 +310,8 @@ export function LeadForm() {
                   <div className="mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                     <button
                       type="submit"
-                      className="button-base bg-ink px-6 text-white hover:bg-forest-light disabled:opacity-70"
+                      aria-disabled={isSubmitting}
+                      className="button-base bg-ink px-6 text-white hover:bg-forest-light aria-disabled:cursor-wait aria-disabled:opacity-70"
                     >
                       {isSubmitting && <span aria-hidden="true" className="spinner" />}
                       {isSubmitting

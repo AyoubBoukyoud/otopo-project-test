@@ -11,7 +11,8 @@ export const site = {
     { label: 'Contact', href: '#contact' },
   ],
   hero: {
-    eyebrow: 'Independent digital agency · Working worldwide',
+    eyebrow: 'Independent digital agency',
+    eyebrowDetail: 'Working worldwide',
     title: 'Websites that turn visitors into clients.',
     description:
       'Morrowline Studio designs and builds fast, accessible sites for growing B2B teams, from first sketch to launch in six weeks.',
@@ -152,16 +153,16 @@ export const site = {
         label: 'Tell us about the project',
         placeholder: 'What are you building, and what would a great outcome look like?',
       },
-      website: { label: 'Website' },
+      website: { label: 'Leave this field empty' },
     },
     requiredNote: 'Fields marked required must be completed.',
     privacyNote: 'Demo only: your details are validated, but never stored or emailed.',
     submit: 'Send project details',
     sending: 'Sending…',
     retry: 'Try again',
-    successTitle: 'Thanks—your idea is in good hands.',
+    successTitle: 'Thanks—your details look great.',
     successMessage:
-      'We’ve received your project details and will reply within two working days.',
+      'This is a demo site, so nothing was sent or stored. On a live site, the team would reply within two working days.',
     reset: 'Send another message',
     error:
       'We couldn’t send your message. Your details are still here. Please try again.',
@@ -174,11 +175,8 @@ export const site = {
   },
   footer: {
     tagline: 'Clear thinking. Thoughtful design. Better websites.',
-    social: [
-      { label: 'LinkedIn', href: 'https://example.com/linkedin' },
-      { label: 'Instagram', href: 'https://example.com/instagram' },
-      { label: 'Are.na', href: 'https://example.com/arena' },
-    ],
+    socialTitle: 'Find us on (fictional profiles)',
+    social: ['LinkedIn', 'Instagram', 'Are.na'],
     fictional:
       'Morrowline Studio is a fictional agency. All names, figures and testimonials on this site are made up.',
     copyright: '© 2026 Morrowline Studio',

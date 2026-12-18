@@ -21,6 +21,7 @@ production Docker deployment.
 - Keyboard-operable controls, visible focus styles and reduced-motion support
 - AVIF/WebP images at three widths with fixed dimensions and responsive sources
 - One container serving the static React bundle and `/api/lead`
+- Strict Content-Security-Policy, same-origin JSON only and per-client rate limiting on `/api/lead`
 - Non-root runtime, read-only filesystem, health checks and automatic restart
 
 ## Technology
@@ -106,45 +107,24 @@ BASE_URL=http://127.0.0.1:3000 npm run qa:browser
 CI runs formatting, linting, tests, the production build and a Docker image build on
 every push to `main` and every pull request.
 
-## VPS deployment
+## Deployment
 
-The production application lives in `/root/otopo` and joins the existing Caddy
-container's Docker network. It also listens on `127.0.0.1:3000` for local health
-checks. No public application port is exposed; Caddy handles ports 80 and 443.
+Production runs the same Docker image behind a Caddy reverse proxy, which terminates
+HTTPS (automatic certificates), compresses responses and adds HSTS. The container
+publishes no public port.
 
 ```bash
-cd /root/otopo
-git pull --ff-only origin main
+# .env next to the compose files (not committed)
+PROXY_NETWORK=<name of the Caddy Docker network>
+
 docker compose -f compose.yaml -f compose.vps.yaml up -d --build
 ```
 
-The `deploy/Caddyfile` site block is included in
-`/root/recruitment/deploy/Caddyfile` on the current VPS. Validate before every reload:
-
-```bash
-docker exec recruitment-caddy-1 caddy validate --config /etc/caddy/Caddyfile
-docker exec recruitment-caddy-1 caddy reload --config /etc/caddy/Caddyfile
-```
-
-Operations:
-
-```bash
-docker ps --filter name=otopo-web
-docker logs --tail=100 otopo-web
-curl http://127.0.0.1:3000/healthz
-docker compose -f compose.yaml -f compose.vps.yaml restart web
-```
-
-### DNS
-
-Add this record at the DNS provider for `ayoubboukyoud.tech`:
-
-| Type | Name    | Value            | TTL   |
-| ---- | ------- | ---------------- | ----- |
-| `A`  | `otopo` | `77.216.166.119` | `300` |
-
-Caddy obtains and renews the HTTPS certificate automatically after DNS propagates.
-No `AAAA` record is required unless IPv6 is configured on the VPS.
+`compose.vps.yaml` joins the proxy network and sets `TRUST_PROXY=1`, so rate limiting
+uses the client address Caddy puts in `X-Forwarded-For`. `deploy/Caddyfile` holds the
+site block. The container runs as a non-root user with a read-only filesystem, no
+Linux capabilities, memory, CPU and process limits, rotated logs and a health check
+on `/healthz`.
 
 ## Lead form and API
 
@@ -166,16 +146,21 @@ network failures retain the entered values.
 
 ### `POST /api/lead`
 
-| Status | Meaning                                    | Response                                           |
-| ------ | ------------------------------------------ | -------------------------------------------------- |
-| `201`  | Valid lead or filled honeypot              | `{ "ok": true, "id": "lead_…" }`                   |
-| `400`  | Malformed JSON                             | `{ "ok": false, "error": "Invalid JSON" }`         |
-| `405`  | Method other than POST, with `Allow: POST` | `{ "ok": false, "error": "Method not allowed" }`   |
-| `413`  | Body larger than 10 KB                     | `{ "ok": false, "error": "Payload too large" }`    |
-| `422`  | Field validation failed                    | `{ "ok": false, "errors": { "email": "…" } }`      |
-| `500`  | Unexpected server failure                  | `{ "ok": false, "error": "Something went wrong" }` |
+| Status | Meaning                                                           | Response                                             |
+| ------ | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| `201`  | Valid lead or filled honeypot                                     | `{ "ok": true, "id": "lead_…" }`                     |
+| `400`  | Malformed JSON                                                    | `{ "ok": false, "error": "Invalid JSON" }`           |
+| `405`  | Method other than POST, with `Allow: POST`                        | `{ "ok": false, "error": "Method not allowed" }`     |
+| `413`  | Body larger than 10 KB                                            | `{ "ok": false, "error": "Payload too large" }`      |
+| `403`  | `Origin` header from another site                                 | `{ "ok": false, "error": "Forbidden" }`              |
+| `415`  | Body is not `application/json`                                    | `{ "ok": false, "error": "Unsupported media type" }` |
+| `422`  | Field validation failed                                           | `{ "ok": false, "errors": { "email": "…" } }`        |
+| `429`  | More than 5 requests a minute from one client, with `Retry-After` | `{ "ok": false, "error": "Too many requests" }`      |
+| `500`  | Unexpected server failure                                         | `{ "ok": false, "error": "Something went wrong" }`   |
 
-Input is trimmed, unknown keys are ignored and raw lead content is never echoed.
+Only same-origin JSON is accepted: a cross-site form or `text/plain` request cannot
+submit leads. Input is trimmed, unknown keys are ignored and raw lead content is never
+echoed.
 Logs contain only a one-line summary without the message text. **Leads are not stored
 or emailed.**
 
@@ -195,29 +180,32 @@ Target: WCAG 2.2 AA.
 - Decorative SVGs hidden from assistive technology and reduced-motion support
 - Responsive images, system fonts, no layout shift and no third-party requests
 
-Verified against the production Docker container:
+Verified with `npm run qa:browser` against the production server build, with the
+Content-Security-Policy enforced:
 
-- **0 axe violations** at 320, 375, 768, 1024 and 1440 px
+- **0 axe violations** and no console errors at 320, 375, 768, 1024 and 1440 px
 - **No horizontal overflow** at any tested width
 - Keyboard skip link, FAQ, validation focus, loading, success, reset, server `422`
-  and error recovery checks passed
-- 20 unit/API tests passed; the container health check passed
+  and error recovery checks passed; after a failed send, focus stays on the button
+- 30 unit, API and HTTP server tests pass in CI
 
 ![axe results](docs/axe-results.png)
 
-Lighthouse mobile results from the local production build:
+Lighthouse mobile, measured locally against the production Node server:
 
 | Measure                  | Budget   | Result |
 | ------------------------ | -------- | ------ |
-| Performance              | ≥ 95     | 100    |
+| Performance              | ≥ 95     | 98     |
 | Accessibility            | ≥ 95     | 100    |
 | Best practices           | ≥ 95     | 100    |
 | SEO                      | ≥ 95     | 100    |
-| JavaScript, gzipped      | < 100 KB | 77 KB  |
+| JavaScript, gzipped      | < 100 KB | 76 KB  |
 | CSS, gzipped             | < 15 KB  | 7 KB   |
-| Total first load         | < 300 KB | 106 KB |
-| Largest Contentful Paint | < 2.5 s  | 1.5 s  |
+| Largest Contentful Paint | < 2.5 s  | 2.4 s  |
 | Cumulative Layout Shift  | < 0.05   | 0      |
+
+The local Node server does not compress responses (about 300 KB transferred); in
+production Caddy serves them compressed with zstd or gzip.
 
 [Full Lighthouse report](docs/lighthouse/mobile-report.html)
 
@@ -238,7 +226,7 @@ hour. Untracked gaps are excluded.
 ## What I would improve next
 
 - Persist leads in PostgreSQL and send a notification through a transactional email provider
-- Add rate limiting and Cloudflare Turnstile before accepting real submissions
+- Add Cloudflare Turnstile and a shared rate-limit store before accepting real submissions
 - Run Playwright end-to-end tests in CI and add a real-device/screen-reader audit
 - Add privacy-friendly analytics and A/B testing only if required by the project
 - Add a headless CMS, translations and dark mode when content requirements justify them

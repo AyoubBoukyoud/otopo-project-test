@@ -68,7 +68,7 @@ export function Services() {
           {services.items.map((service) => (
             <article
               key={service.title}
-              className="group flex min-h-[25rem] flex-col rounded-2xl border border-line bg-white/45 p-6 transition-colors hover:border-forest hover:bg-white/70"
+              className="group flex flex-col md:min-h-[25rem] rounded-2xl border border-line bg-white/45 p-6 transition-colors hover:border-forest hover:bg-white/70"
             >
               <div className="flex items-start justify-between">
                 <span className="inline-flex size-12 items-center justify-center rounded-xl bg-signal text-ink">

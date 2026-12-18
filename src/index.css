@@ -28,7 +28,14 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
+  /* Keeps anchored sections clear of the sticky header (4rem mobile, 5rem from md). */
+  scroll-padding-top: 5rem;
+}
+
+@media (min-width: 48rem) {
+  html {
+    scroll-padding-top: 6rem;
+  }
 }
 
 body {

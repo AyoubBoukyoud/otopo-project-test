@@ -31,6 +31,8 @@ export function useLeadForm() {
   const [serverError, setServerError] = useState('')
   const [announcement, setAnnouncement] = useState('')
   const attemptedSubmit = useRef(false)
+  // A ref, not state: a second click can arrive before React re-renders.
+  const inFlight = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   const successHeadingRef = useRef<HTMLHeadingElement>(null)
 
@@ -80,7 +82,7 @@ export function useLeadForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (status === 'submitting') return
+    if (inFlight.current) return
 
     attemptedSubmit.current = true
     setServerError('')
@@ -94,6 +96,7 @@ export function useLeadForm() {
     setErrors({})
     setAnnouncement('')
     setStatus('submitting')
+    inFlight.current = true
     const controller = new AbortController()
     let timedOut = false
     const timeout = window.setTimeout(() => {
@@ -129,6 +132,7 @@ export function useLeadForm() {
       setStatus('idle')
     } finally {
       window.clearTimeout(timeout)
+      inFlight.current = false
     }
   }
 

@@ -19,10 +19,25 @@ const mimeTypes: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
+  '.xml': 'application/xml; charset=utf-8',
   '.woff2': 'font/woff2',
 }
 
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
 function setSecurityHeaders(response: ServerResponse) {
+  response.setHeader('Content-Security-Policy', contentSecurityPolicy)
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.setHeader('X-Frame-Options', 'SAMEORIGIN')
@@ -46,27 +61,104 @@ async function readBody(request: IncomingMessage) {
 
   const chunks: Buffer[] = []
   let size = 0
-  let tooLarge = false
 
   for await (const chunk of request) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     size += buffer.length
-    if (size > MAX_BODY_BYTES) {
-      tooLarge = true
-      chunks.length = 0
-    } else if (!tooLarge) {
-      chunks.push(buffer)
+    // Stop reading as soon as the limit is passed instead of draining the upload.
+    if (size > MAX_BODY_BYTES) return null
+    chunks.push(buffer)
+  }
+
+  return Buffer.concat(chunks)
+}
+
+type RateLimitOptions = { max: number; windowMs: number }
+
+const defaultRateLimit: RateLimitOptions = { max: 5, windowMs: 60_000 }
+
+/** Fixed-window limiter kept in memory: enough for a single container. */
+export function createRateLimiter({ max, windowMs }: RateLimitOptions) {
+  const hits = new Map<string, { count: number; resetAt: number }>()
+
+  return function take(key: string, now = Date.now()) {
+    if (hits.size > 10_000) {
+      for (const [entryKey, entry] of hits)
+        if (entry.resetAt <= now) hits.delete(entryKey)
+    }
+    const entry = hits.get(key)
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, { count: 1, resetAt: now + windowMs })
+      return { allowed: true, retryAfterSeconds: 0 }
+    }
+    entry.count += 1
+    return {
+      allowed: entry.count <= max,
+      retryAfterSeconds: Math.ceil((entry.resetAt - now) / 1000),
+    }
+  }
+}
+
+function clientAddress(request: IncomingMessage, trustProxy: boolean) {
+  const forwarded = request.headers['x-forwarded-for']
+  if (trustProxy && typeof forwarded === 'string' && forwarded.trim()) {
+    // Caddy appends the real client address last; earlier entries are client-supplied.
+    return forwarded.split(',').at(-1)!.trim()
+  }
+  return request.socket.remoteAddress ?? 'unknown'
+}
+
+function isJsonRequest(request: IncomingMessage) {
+  const contentType = request.headers['content-type'] ?? ''
+  return contentType.split(';')[0].trim().toLowerCase() === 'application/json'
+}
+
+function isCrossOrigin(request: IncomingMessage) {
+  const origin = request.headers.origin
+  if (!origin) return false
+  try {
+    return new URL(origin).host !== request.headers.host
+  } catch {
+    return true
+  }
+}
+
+async function handleLead(
+  request: IncomingMessage,
+  response: ServerResponse,
+  takeRateLimit: ReturnType<typeof createRateLimiter>,
+  trustProxy: boolean,
+) {
+  response.setHeader('Cache-Control', 'no-store')
+
+  if (request.method === 'POST') {
+    const limit = takeRateLimit(clientAddress(request, trustProxy))
+    if (!limit.allowed) {
+      request.resume()
+      response.setHeader('Retry-After', String(limit.retryAfterSeconds))
+      sendJson(response, 429, { ok: false, error: 'Too many requests' })
+      return
+    }
+    // Requiring JSON forces a CORS preflight, so other sites cannot post leads
+    // through their visitors' browsers with a "simple" text/plain request.
+    if (isCrossOrigin(request)) {
+      request.resume()
+      sendJson(response, 403, { ok: false, error: 'Forbidden' })
+      return
+    }
+    if (!isJsonRequest(request)) {
+      request.resume()
+      sendJson(response, 415, { ok: false, error: 'Unsupported media type' })
+      return
     }
   }
 
-  return tooLarge ? null : Buffer.concat(chunks)
-}
-
-async function handleLead(request: IncomingMessage, response: ServerResponse) {
   const body = await readBody(request)
-  response.setHeader('Cache-Control', 'no-store')
 
   if (body === null) {
+    // Close the connection so the client cannot keep streaming the rest of the body.
+    response.setHeader('Connection', 'close')
+    response.once('finish', () => request.destroy())
     sendJson(response, 413, { ok: false, error: 'Payload too large' })
     return
   }
@@ -85,6 +177,35 @@ async function handleLead(request: IncomingMessage, response: ServerResponse) {
   }
 
   await leadHandler({ method: request.method, body }, adapter)
+}
+
+const notFoundPage = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found — Morrowline Studio</title>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>This page does not exist. <a href="/">Go to the home page</a>.</p>
+    </main>
+  </body>
+</html>
+`
+
+function sendNotFound(request: IncomingMessage, response: ServerResponse) {
+  response.statusCode = 404
+  response.setHeader('Cache-Control', 'no-cache')
+  if (extname(new URL(request.url ?? '/', 'http://localhost').pathname)) {
+    sendJson(response, 404, { ok: false, error: 'Not found' })
+    return
+  }
+  response.setHeader('Content-Type', 'text/html; charset=utf-8')
+  response.setHeader('Content-Length', Buffer.byteLength(notFoundPage))
+  response.end(request.method === 'HEAD' ? undefined : notFoundPage)
 }
 
 async function serveStatic(request: IncomingMessage, response: ServerResponse) {
@@ -122,12 +243,9 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
       fileStat = await stat(filePath)
     }
   } catch {
-    if (extname(pathname)) {
-      sendJson(response, 404, { ok: false, error: 'Not found' })
-      return
-    }
-    filePath = resolve(staticDirectory, 'index.html')
-    fileStat = await stat(filePath)
+    // One-page site: there are no client-side routes, so unknown paths are real 404s.
+    sendNotFound(request, response)
+    return
   }
 
   response.statusCode = 200
@@ -153,7 +271,18 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
   stream.pipe(response)
 }
 
-export function createAppServer() {
+type AppServerOptions = {
+  rateLimit?: RateLimitOptions
+  /** Read the client address from X-Forwarded-For (only behind a reverse proxy). */
+  trustProxy?: boolean
+}
+
+export function createAppServer({
+  rateLimit = defaultRateLimit,
+  trustProxy = process.env.TRUST_PROXY === '1',
+}: AppServerOptions = {}) {
+  const takeRateLimit = createRateLimiter(rateLimit)
+
   return createServer(async (request, response) => {
     setSecurityHeaders(response)
 
@@ -163,7 +292,7 @@ export function createAppServer() {
         response.setHeader('Cache-Control', 'no-store')
         sendJson(response, 200, { ok: true })
       } else if (pathname === '/api/lead') {
-        await handleLead(request, response)
+        await handleLead(request, response, takeRateLimit, trustProxy)
       } else {
         await serveStatic(request, response)
       }

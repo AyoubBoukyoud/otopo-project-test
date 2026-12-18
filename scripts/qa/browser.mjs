@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:5173'
@@ -9,6 +9,7 @@ const browser = await chromium.launch({
   headless: true,
   args: ['--no-sandbox'],
 })
+const axeSource = await readFile('node_modules/axe-core/axe.min.js', 'utf8')
 const report = []
 
 for (const width of [320, 375, 768, 1024, 1440]) {
@@ -18,7 +19,8 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     if (message.type() === 'error') consoleErrors.push(message.text())
   })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
-  await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+  // Evaluate instead of adding a <script> tag, so the page's CSP stays enforced.
+  await page.evaluate(axeSource)
   const axeResults = await page.evaluate(async () => {
     const results = await window.axe.run(document, {
       runOnly: {
@@ -101,10 +103,10 @@ const loadingState = {
   busy: await page.locator('form').getAttribute('aria-busy'),
   buttonText: await submitButton.textContent(),
 }
-await page.locator('h3', { hasText: 'Thanks—your idea is in good hands.' }).waitFor()
+await page.locator('h3', { hasText: 'Thanks—your details look great.' }).waitFor()
 const successState = {
   headingVisible: await page
-    .locator('h3', { hasText: 'Thanks—your idea is in good hands.' })
+    .locator('h3', { hasText: 'Thanks—your details look great.' })
     .isVisible(),
   headingFocused: await page.evaluate(() => document.activeElement?.tagName === 'H3'),
 }
@@ -144,11 +146,16 @@ await page.route('**/api/lead', (route) =>
   }),
 )
 await page.locator('#email').fill('fail@example.com')
-await submitButton.click()
+// Submit from the keyboard: focus must stay on the button through sending and error.
+await submitButton.focus()
+await page.keyboard.press('Enter')
 await page.getByRole('alert').waitFor()
 const errorState = {
   alertVisible: await page.getByRole('alert').isVisible(),
   namePreserved: await page.locator('#name').inputValue(),
+  submitFocused: await page.evaluate(
+    () => document.activeElement?.getAttribute('type') === 'submit',
+  ),
   retryVisible: await page
     .locator('button[type="submit"]', { hasText: 'Try again' })
     .isVisible(),
