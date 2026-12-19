@@ -43,7 +43,22 @@ export const site = {
       'We design and build fast, accessible websites for growing B2B teams. Most launch in six weeks.',
     primaryCta: 'Start a project',
     secondaryCta: 'See what we do',
-    imageAlt: 'A light-filled studio hallway with glass walls and modern workspaces',
+    trust: 'Rated 4.9/5 by clients · 48 websites launched',
+    visual: {
+      label:
+        'Illustration: a client website we launched, with demo requests up 37% and a new enquiry arriving.',
+      url: 'fieldworklabs.example.com',
+      pageEyebrow: 'Field data platform',
+      pageTitle: 'Field data your whole team can trust.',
+      pageCta: 'Book a demo',
+      metricLabel: 'Demo requests',
+      metricValue: '+37%',
+      metricNote: '90 days after launch',
+      leadTitle: 'New enquiry',
+      leadDetail: 'Website design & build',
+      leadBudget: '€15–40k',
+      leadTime: 'Just now',
+    },
   },
   services: {
     title: 'One senior team, from first idea to first conversion.',

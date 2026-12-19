@@ -1,16 +1,10 @@
-import { ArrowRightIcon } from '@phosphor-icons/react'
-import studio480Avif from '../assets/studio-480.avif'
-import studio960Avif from '../assets/studio-960.avif'
-import studio1440Avif from '../assets/studio-1440.avif'
-import studio480Webp from '../assets/studio-480.webp'
-import studio960Webp from '../assets/studio-960.webp'
-import studio1440Webp from '../assets/studio-1440.webp'
+import { ArrowRightIcon, StarIcon } from '@phosphor-icons/react'
 import { useSite } from '../content/useSite'
-
-const imageSizes = '(min-width: 1024px) 52rem, calc(100vw - 2rem)'
+import { HeroVisual } from './HeroVisual'
 
 /* Editorial split: the headline runs the full width on two lines, then the short
-   pitch and calls to action sit beside a large photo. Phones stack in reading order. */
+   pitch and calls to action sit beside an illustration of the studio's work.
+   Phones stack in reading order. */
 export function Hero() {
   const { hero } = useSite()
 
@@ -26,7 +20,7 @@ export function Hero() {
         </h1>
 
         <div className="mt-10 grid gap-10 md:mt-14 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-4 lg:pt-2">
+          <div className="min-w-0 lg:col-span-4 lg:pt-2">
             <p className="lede enter enter-2 m-0 text-lg md:text-xl md:leading-relaxed">
               {hero.description}
             </p>
@@ -42,31 +36,18 @@ export function Hero() {
                 {hero.secondaryCta}
               </a>
             </div>
+            <p className="enter enter-3 mt-8 mb-0 flex items-center gap-2 text-sm text-muted">
+              <StarIcon
+                aria-hidden="true"
+                weight="fill"
+                className="size-4 text-accent"
+              />
+              {hero.trust}
+            </p>
           </div>
 
-          <div className="overflow-hidden rounded-2xl bg-paper-deep lg:col-span-8">
-            <picture>
-              <source
-                type="image/avif"
-                srcSet={`${studio480Avif} 480w, ${studio960Avif} 960w, ${studio1440Avif} 1440w`}
-                sizes={imageSizes}
-              />
-              <source
-                type="image/webp"
-                srcSet={`${studio480Webp} 480w, ${studio960Webp} 960w, ${studio1440Webp} 1440w`}
-                sizes={imageSizes}
-              />
-              <img
-                src={studio960Webp}
-                alt={hero.imageAlt}
-                width="1440"
-                height="1080"
-                loading="eager"
-                decoding="async"
-                fetchPriority="high"
-                className="enter-media aspect-[4/3] w-full object-cover md:aspect-[16/10]"
-              />
-            </picture>
+          <div className="min-w-0 lg:col-span-8">
+            <HeroVisual />
           </div>
         </div>
       </div>
