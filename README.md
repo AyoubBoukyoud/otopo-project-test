@@ -2,6 +2,9 @@
 
 **Live:** https://otopo.ayoubboukyoud.tech · **Repository:** https://github.com/AyoubBoukyoud/otopo-project-test
 
+**Admin inbox:** https://otopo.ayoubboukyoud.tech/admin. The password is sent to the
+OTOPO reviewers with the submission and is not stored in this repository.
+
 A fast, accessible one-page website for a fictional digital agency, submitted as
 part of the OTOPO Marketing Agency practical test. The project includes a validated
 lead form, a password-protected admin inbox that receives every submission, a shared
@@ -243,6 +246,10 @@ Demo addresses:
 ## Admin inbox
 
 ![Admin inbox on desktop](docs/admin-desktop.png)
+
+The live inbox is at https://otopo.ayoubboukyoud.tech/admin. Its password is shared
+privately with the reviewers, because the inbox shows the name, email and message of
+everyone who uses the form.
 
 `/admin` is a second Vite entry (`admin.html`) built from the landing page's design
 tokens. After signing in with `ADMIN_PASSWORD` you can:
