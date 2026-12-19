@@ -262,7 +262,11 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
                 }`}
               >
                 {t.filters[item]}
-                <span className={filter === item ? 'text-signal' : 'text-muted'}>
+                <span
+                  className={
+                    filter === item ? 'text-signal dark:text-on-ink/70' : 'text-muted'
+                  }
+                >
                   {counts[item]}
                 </span>
               </button>
