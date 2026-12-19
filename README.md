@@ -247,6 +247,10 @@ Demo addresses:
 
 ![Admin inbox on desktop](docs/admin-desktop.png)
 
+![Admin inbox in dark mode](docs/admin-desktop-dark.png)
+
+Screenshots use fictional sample leads.
+
 The live inbox is at https://otopo.ayoubboukyoud.tech/admin. Its password is shared
 privately with the reviewers, because the inbox shows the name, email and message of
 everyone who uses the form.
