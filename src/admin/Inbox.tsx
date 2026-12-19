@@ -27,6 +27,9 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
   const lastTotal = useRef<number | null>(null)
   const controller = useRef<AbortController | null>(null)
   const listHeadingRef = useRef<HTMLHeadingElement>(null)
+  /** True while a history entry for the open lead exists, so Back closes it. */
+  const detailInHistory = useRef(false)
+  const listScrollY = useRef(0)
 
   const handleError = useCallback(
     (error: unknown) => {
@@ -117,23 +120,68 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
     setAnnouncement(`Moved to ${statusLabels[lead.status]}.`)
   }
 
-  function handleDeleted(id: string, nextCounts: LeadCounts) {
+  /** On phones the list and detail swap places, so keep the list's scroll position. */
+  const isSingleColumn = () => window.matchMedia('(max-width: 1023.98px)').matches
+
+  const showList = useCallback(() => {
     setSelected(null)
+    requestAnimationFrame(() => {
+      if (isSingleColumn()) {
+        window.scrollTo({ top: listScrollY.current, behavior: 'instant' })
+      }
+      listHeadingRef.current?.focus({ preventScroll: true })
+    })
+  }, [])
+
+  // The phone's back gesture or button closes an open lead instead of leaving the page.
+  useEffect(() => {
+    const onPopState = () => {
+      if (!detailInHistory.current) return
+      detailInHistory.current = false
+      showList()
+    }
+    // This page restores the list's scroll position itself.
+    const previousRestoration = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    window.addEventListener('popstate', onPopState)
+    return () => {
+      history.scrollRestoration = previousRestoration
+      window.removeEventListener('popstate', onPopState)
+    }
+  }, [showList])
+
+  function openLead(lead: LeadRecord) {
+    if (!selected) listScrollY.current = window.scrollY
+    if (detailInHistory.current) history.replaceState({ leadId: lead.id }, '')
+    else {
+      history.pushState({ leadId: lead.id }, '')
+      detailInHistory.current = true
+    }
+    setSelected(lead)
+    // Wait for the detail to replace the list before jumping to its top.
+    requestAnimationFrame(() => {
+      // The site's smooth scrolling would animate this jump, so make it instant.
+      if (isSingleColumn()) window.scrollTo({ top: 0, behavior: 'instant' })
+    })
+  }
+
+  function closeDetail() {
+    // Going back through history keeps the browser's back stack in step.
+    if (detailInHistory.current) history.back()
+    else showList()
+  }
+
+  function handleDeleted(id: string, nextCounts: LeadCounts) {
     setCounts(nextCounts)
     lastTotal.current = nextCounts.all
     setLeads((current) => current.filter((item) => item.id !== id))
     setAnnouncement('Lead deleted.')
-    listHeadingRef.current?.focus()
-  }
-
-  function closeDetail() {
-    setSelected(null)
-    listHeadingRef.current?.focus()
+    closeDetail()
   }
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <header className="sticky top-0 z-10 border-b border-line/70 bg-paper/95 backdrop-blur-md">
+      <header className="sticky top-0 z-10 border-b border-line/70 bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="site-container flex h-16 items-center justify-between gap-3">
           <AdminMark compact />
           <div className="flex items-center gap-1 sm:gap-2">
@@ -167,11 +215,11 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
         {announcement}
       </p>
 
-      <main className="site-container grid flex-1 gap-6 py-6 md:py-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-10">
+      <main className="site-container grid flex-1 content-start gap-6 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:py-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-10">
         <h1 className="sr-only">Lead inbox</h1>
         <section
           aria-labelledby="leads-title"
-          className={selected ? 'hidden lg:block' : undefined}
+          className={selected ? 'hidden min-w-0 lg:block' : 'min-w-0'}
         >
           <div className="flex items-baseline justify-between gap-4">
             <h2
@@ -190,7 +238,7 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
           <div
             role="group"
             aria-label="Filter by status"
-            className="mt-5 flex gap-1 rounded-full border border-line bg-paper-deep/60 p-1"
+            className="mt-5 flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-full border border-line bg-paper-deep/60 p-1"
           >
             {filters.map((item) => (
               <button
@@ -202,7 +250,7 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
                   setLoadState('loading')
                   setFilter(item)
                 }}
-                className={`inline-flex min-h-10 flex-auto items-center justify-center gap-1.5 rounded-full px-2.5 whitespace-nowrap text-xs font-semibold transition-colors sm:text-sm ${
+                className={`inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-full px-2.5 max-[359px]:gap-1 max-[359px]:px-1.5 whitespace-nowrap text-xs font-semibold transition-colors sm:text-sm ${
                   filter === item
                     ? 'bg-ink text-white'
                     : 'text-muted hover:bg-white hover:text-ink'
@@ -227,8 +275,10 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Name, email, company or message"
+            placeholder="Name, email or any word"
             maxLength={100}
+            enterKeyHint="search"
+            autoComplete="off"
             className="form-control"
           />
 
@@ -239,18 +289,26 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
               filter={filter}
               query={debouncedQuery}
               selectedId={selected?.id}
-              onSelect={setSelected}
+              onSelect={openLead}
               onRetry={() => {
                 setLoadState('loading')
                 void load('initial')
               }}
             />
           </div>
+
+          <a
+            href="/api/admin/leads.csv"
+            download
+            className="button-base button-secondary mt-6 w-full sm:hidden"
+          >
+            Export CSV
+          </a>
         </section>
 
         <section
           aria-label="Lead details"
-          className={selected ? undefined : 'hidden lg:block'}
+          className={selected ? 'min-w-0' : 'hidden min-w-0 lg:block'}
         >
           {selected ? (
             <LeadDetail
@@ -298,7 +356,11 @@ function LeadList({
 }: LeadListProps) {
   if (loadState === 'loading') {
     return (
-      <ul aria-busy="true" aria-label="Loading leads" className="grid gap-2">
+      <ul
+        aria-busy="true"
+        aria-label="Loading leads"
+        className="grid grid-cols-[minmax(0,1fr)] gap-2"
+      >
         {[0, 1, 2, 3].map((item) => (
           <li key={item} className="rounded-xl border border-line/60 bg-white/60 p-4">
             <div className="h-4 w-2/5 animate-pulse rounded bg-paper-deep" />
@@ -346,7 +408,7 @@ function LeadList({
   }
 
   return (
-    <ul aria-label="Leads" className="grid gap-2">
+    <ul aria-label="Leads" className="grid grid-cols-[minmax(0,1fr)] gap-2">
       {leads.map((lead) => {
         const isSelected = lead.id === selectedId
         const isNew = lead.status === 'new'
@@ -356,7 +418,7 @@ function LeadList({
               type="button"
               onClick={() => onSelect(lead)}
               aria-current={isSelected ? 'true' : undefined}
-              className={`block w-full rounded-xl border p-4 text-left transition-colors ${
+              className={`block w-full rounded-xl border p-4 text-left transition-[color,background-color,border-color,transform] active:scale-[0.99] ${
                 isSelected
                   ? 'border-forest bg-white shadow-[0_12px_32px_-24px_rgba(18,43,39,0.45)]'
                   : 'border-line/60 bg-white/60 hover:border-line hover:bg-white'

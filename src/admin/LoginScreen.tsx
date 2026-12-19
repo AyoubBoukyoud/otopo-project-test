@@ -10,7 +10,9 @@ export function AdminMark({ compact = false }: { compact?: boolean }) {
         <rect width="32" height="32" rx="9" fill="#153e36" />
         <path d="M7 22V10h4l5 7 5-7h4v12h-4v-7l-5 7-5-7v7z" fill="#dcf59f" />
       </svg>
-      <span>{site.shortName}</span>
+      <span className={compact ? 'max-[359px]:sr-only' : undefined}>
+        {site.shortName}
+      </span>
       <span className={`font-semibold text-muted ${compact ? 'hidden sm:inline' : ''}`}>
         Admin
       </span>

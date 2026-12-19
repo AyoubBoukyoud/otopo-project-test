@@ -79,14 +79,15 @@ export function LeadDetail({
     <article
       aria-labelledby="lead-name"
       aria-busy={busy !== null}
-      className="rounded-2xl border border-line/80 bg-white p-5 shadow-[0_24px_70px_-35px_rgba(18,43,39,0.35)] md:p-8 lg:sticky lg:top-24"
+      className="lg:sticky lg:top-24 lg:rounded-2xl lg:border lg:border-line/80 lg:bg-white lg:p-8 lg:shadow-[0_24px_70px_-35px_rgba(18,43,39,0.35)]"
     >
       <button
         type="button"
         onClick={onBack}
-        className="button-base -ml-3 mb-4 px-3 text-muted hover:text-ink lg:hidden"
+        className="button-base -ml-3 mb-3 gap-1.5 px-3 text-muted hover:text-ink lg:hidden"
       >
-        Back to leads
+        <span aria-hidden="true">&larr;</span>
+        All leads
       </button>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -108,7 +109,7 @@ export function LeadDetail({
         id="lead-name"
         ref={headingRef}
         tabIndex={-1}
-        className="mt-4 text-3xl leading-tight font-semibold tracking-[-0.04em] break-words focus:outline-none"
+        className="mt-4 text-[1.75rem] leading-tight font-semibold tracking-[-0.04em] break-words focus:outline-none sm:text-3xl"
       >
         {lead.name}
       </h2>
@@ -122,7 +123,7 @@ export function LeadDetail({
         {lead.company && <span className="break-words">, {lead.company}</span>}
       </p>
 
-      <dl className="mt-6 grid gap-4 border-t border-line/70 pt-5 sm:grid-cols-2">
+      <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line/70 pt-5">
         <div>
           <dt className="text-xs font-semibold text-muted">Service</dt>
           <dd className="mt-1 ml-0 font-semibold">{lead.service}</dd>
@@ -144,8 +145,8 @@ export function LeadDetail({
         </p>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-2 border-t border-line/70 pt-6">
-        <a href={replyHref} className="button-base button-primary">
+      <div className="sticky bottom-0 z-[5] -mx-4 mt-8 grid grid-cols-2 gap-2 border-t border-line/70 bg-paper/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md md:-mx-8 md:px-8 lg:static lg:mx-0 lg:flex lg:flex-wrap lg:bg-transparent lg:px-0 lg:pt-6 lg:pb-0 lg:backdrop-blur-none">
+        <a href={replyHref} className="button-base button-primary col-span-2">
           Reply by email
         </a>
         {leadStatuses
@@ -156,7 +157,7 @@ export function LeadDetail({
               type="button"
               disabled={busy !== null}
               onClick={() => void move(status)}
-              className="button-base button-secondary disabled:opacity-60"
+              className="button-base button-secondary bg-white whitespace-nowrap disabled:opacity-60 lg:bg-transparent"
             >
               {busy === status ? 'Saving…' : moveLabels[status]}
             </button>
