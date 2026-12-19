@@ -21,6 +21,7 @@ deployment.
 - Loading, success, server-validation, failure and timeout states
 - Leads saved to SQLite and reviewed in an admin inbox at `/admin`
 - Keyboard-operable controls, visible focus styles and reduced-motion support
+- Light and dark themes, and English or Arabic (right-to-left) on every page
 - AVIF/WebP images at three widths with fixed dimensions and responsive sources
 - One container serving the static React bundle, `/api/lead` and the admin API
 - Strict Content-Security-Policy, same-origin JSON only and per-client rate limiting on `/api/lead`
@@ -28,19 +29,23 @@ deployment.
 
 ## Technology
 
-| Choice                     | Reason                                                                  |
-| -------------------------- | ----------------------------------------------------------------------- |
-| Vite + React + TypeScript  | Small static bundle, typed components and no unnecessary router or SSR  |
-| Tailwind CSS Vite plugin   | Mobile-first utilities and centralized design tokens                    |
-| Shared `validateLead()`    | One validation contract for the form and API, with no schema dependency |
-| Node HTTP server           | Serves the production files and adapts the lead handler for a VPS       |
-| Built-in `node:sqlite`     | Durable lead storage with no database server and no runtime npm package |
-| Docker multi-stage build   | Reproducible build with a small runtime containing no npm dependencies  |
-| Caddy                      | Existing VPS reverse proxy, automatic HTTPS and response compression    |
-| oxlint + Prettier + Vitest | Consistent code quality and tests for validation and API behavior       |
+| Choice                       | Reason                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| Vite + React + TypeScript    | Small static bundle, typed components and no unnecessary router or SSR  |
+| Tailwind CSS Vite plugin     | Mobile-first utilities and centralized design tokens                    |
+| Geist + IBM Plex Sans Arabic | Self-hosted fonts (Fontsource), served from our own origin              |
+| Phosphor Icons               | One consistent icon set; only the icons used end up in the bundle       |
+| Shared `validateLead()`      | One validation contract for the form and API, with no schema dependency |
+| Node HTTP server             | Serves the production files and adapts the lead handler for a VPS       |
+| Built-in `node:sqlite`       | Durable lead storage with no database server and no runtime npm package |
+| Docker multi-stage build     | Reproducible build with a small runtime containing no npm dependencies  |
+| Caddy                        | Existing VPS reverse proxy, automatic HTTPS and response compression    |
+| oxlint + Prettier + Vitest   | Consistent code quality and tests for validation and API behavior       |
 
 No UI kit, animation library, form library, state manager, analytics or third-party
-runtime scripts are used.
+runtime scripts are used. Motion is plain CSS: the hero eases in on load, and sections
+rise into place as they scroll into view (in browsers with CSS view timelines). Both
+are turned off for visitors who prefer reduced motion.
 
 ## Project structure
 
@@ -55,7 +60,9 @@ index.html                landing page entry
 admin.html                admin inbox entry, served at /admin
 src/
   components/             page sections and form controls
-  content/site.ts         fictional copy and service options
+  content/site.ts         fictional copy and service options (English)
+  content/site.ar.ts      the same copy in Arabic, checked against the English shape
+  preferences/            theme and language store, and their toggle buttons
   hooks/useLeadForm.ts    form state, submission and focus management
   admin/                  admin inbox: sign-in, lead list and lead detail
   assets/                 responsive AVIF and WebP artwork
@@ -164,6 +171,30 @@ site block. The container runs as a non-root user with a read-only filesystem, n
 Linux capabilities, memory, CPU and process limits, rotated logs and a health check
 on `/healthz`.
 
+## Themes and languages
+
+Every page, including `/admin`, has a language button (English or العربية) and a
+theme button (light or dark) in its header.
+
+- **Dark mode** follows the operating system until the visitor picks a theme. Colours
+  are role tokens in `src/index.css` (`surface`, `accent`, `on-ink` and so on) that
+  change under the `.dark` class, so components never hard-code light-only colours.
+- **Arabic** switches `<html lang="ar" dir="rtl">`. Layout uses logical properties
+  (`ms-*`, `ps-*`, `start-*`, `text-start`), so the page mirrors without separate
+  styles. Arabic text uses IBM Plex Sans Arabic, no letter-spacing and more line
+  height. Arrows flip; numbers such as `+37%` keep their reading order.
+- Both choices are saved in `localStorage` (`otopo-lang`, `otopo-theme`) and shared
+  between open tabs. `public/prefs.js` applies them before the first paint, so there
+  is no flash of the wrong theme or direction. It is a file, not inline script, so
+  the strict Content-Security-Policy stays unchanged.
+- English stays the default for new visitors and search engines.
+- Translations are type-checked: `site.ar.ts` must have every key that `site.ts`
+  has, and the admin strings must match their English set.
+- Form values stay in English (for example `Product UX`), because the API validates
+  and stores them that way. Both the form and the inbox show translated labels.
+  Text that people type keeps its own direction, so an English message reads
+  correctly inside the Arabic inbox.
+
 ## Lead form and API
 
 | Field   | Required | Rule                                                            |
@@ -268,8 +299,8 @@ Target: WCAG 2.2 AA.
 - Visible focus rings and minimum 44 × 44 px interactive targets
 - Real labels, required-field text and `aria-describedby` error associations
 - Native FAQ buttons with `aria-expanded` and `aria-controls`
-- Decorative SVGs hidden from assistive technology and reduced-motion support
-- Responsive images, system fonts, no layout shift and no third-party requests
+- Decorative icons hidden from assistive technology and reduced-motion support
+- Responsive images, self-hosted fonts, no layout shift and no third-party requests
 
 Verified with `npm run qa:browser` against the production server build, with the
 Content-Security-Policy enforced:
@@ -279,6 +310,8 @@ Content-Security-Policy enforced:
 - Keyboard skip link, FAQ, validation focus, loading, success, reset, server `422`
   and error recovery checks passed; after a failed send, focus stays on the button
 - 51 unit, API, HTTP server, store and admin tests pass
+- Every language and theme combination (English or Arabic, light or dark) on the
+  site and the inbox: 0 axe violations and no horizontal overflow at 375 and 1440 px
 - Admin inbox: 0 axe violations and no horizontal overflow at 375 and 1440 px, and
   stored leads survive a restart of the read-only production container
 
@@ -323,11 +356,12 @@ hour. Untracked gaps are excluded.
 - Add Cloudflare Turnstile and a shared rate-limit store before accepting real submissions
 - Run Playwright end-to-end tests in CI and add a real-device/screen-reader audit
 - Add privacy-friendly analytics and A/B testing only if required by the project
-- Add a headless CMS, translations and dark mode when content requirements justify them
+- Add a headless CMS and server-rendered `/ar/` URLs if Arabic pages need to be indexed
 
 ## Credits
 
 - Hero photo: [Unsplash](https://images.unsplash.com/photo-1497366754035-f200968a6e72),
   under the Unsplash License; resized and converted with sharp
-- Icons: hand-drawn inline SVG
+- Icons: [Phosphor Icons](https://phosphoricons.com), MIT License
+- Fonts: Geist and IBM Plex Sans Arabic, SIL Open Font License, via Fontsource
 - All demonstration copy, statistics and testimonials are fictional
