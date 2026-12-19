@@ -10,3 +10,4 @@ scripts
 Dockerfile
 compose*.yaml
 *.log
+data

@@ -6,9 +6,11 @@ import {
   type LeadField,
   type LeadPayload,
 } from '../../shared/validateLead'
-import { site } from '../content/site'
+import { useSite } from '../content/useSite'
 
 type FormStatus = 'idle' | 'submitting' | 'success'
+/** Which failure message to show; the text itself comes from the current language. */
+type ServerError = '' | 'error' | 'timeout'
 
 type LeadResponse = {
   ok: boolean
@@ -28,7 +30,8 @@ export function useLeadForm() {
   const [values, setValues] = useState<LeadPayload>({ ...emptyLead })
   const [errors, setErrors] = useState<LeadErrors>({})
   const [status, setStatus] = useState<FormStatus>('idle')
-  const [serverError, setServerError] = useState('')
+  const { contact } = useSite()
+  const [serverError, setServerError] = useState<ServerError>('')
   const [announcement, setAnnouncement] = useState('')
   const attemptedSubmit = useRef(false)
   // A ref, not state: a second click can arrive before React re-renders.
@@ -42,11 +45,7 @@ export function useLeadForm() {
 
   function focusFirstError(nextErrors: LeadErrors) {
     const firstField = focusOrder.find((field) => nextErrors[field])
-    setAnnouncement(
-      `${Object.keys(nextErrors).length} ${
-        Object.keys(nextErrors).length === 1 ? 'field needs' : 'fields need'
-      } attention`,
-    )
+    setAnnouncement(contact.fieldsNeedAttention(Object.keys(nextErrors).length))
     requestAnimationFrame(() => {
       if (firstField) {
         formRef.current?.querySelector<HTMLElement>(`[name="${firstField}"]`)?.focus()
@@ -125,10 +124,10 @@ export function useLeadForm() {
         return
       }
 
-      setServerError(site.contact.error)
+      setServerError('error')
       setStatus('idle')
     } catch {
-      setServerError(timedOut ? site.contact.timeout : site.contact.error)
+      setServerError(timedOut ? 'timeout' : 'error')
       setStatus('idle')
     } finally {
       window.clearTimeout(timeout)

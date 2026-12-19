@@ -1,8 +1,11 @@
-import { site } from '../content/site'
+import { CheckIcon } from '@phosphor-icons/react'
+import { budgetOptions, serviceOptions } from '../../shared/validateLead'
+import { useSite } from '../content/useSite'
 import { useLeadForm } from '../hooks/useLeadForm'
 import { FormField } from './FormField'
 
 export function LeadForm() {
+  const site = useSite()
   const { contact } = site
   const {
     values,
@@ -23,55 +26,42 @@ export function LeadForm() {
     <section
       id="contact"
       aria-labelledby="contact-title"
-      className="section-space bg-paper-deep"
+      className="section-space border-t border-line/60 bg-paper-deep"
     >
-      <div className="site-container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-        <div className="lg:pt-8">
-          <p className="eyebrow text-forest">{contact.eyebrow}</p>
-          <h2 id="contact-title" className="section-title">
+      <div className="site-container grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-5 lg:pt-4">
+          <h2 id="contact-title" className="section-title reveal">
             {contact.title}
           </h2>
-          <p className="mt-6 max-w-[52ch] leading-relaxed text-muted">
-            {contact.description}
-          </p>
+          <p className="lede reveal mt-5">{contact.description}</p>
 
           <div className="mt-10 border-t border-line pt-7">
-            <h3 className="text-sm font-semibold">{contact.detailTitle}</h3>
+            <h3 className="text-sm font-medium text-muted">{contact.detailTitle}</h3>
             <a
               href={`mailto:${site.email}`}
-              className="mt-2 inline-flex min-h-11 items-center font-semibold break-all underline decoration-forest/40 underline-offset-4 hover:decoration-forest"
+              className="mt-1 inline-flex min-h-11 items-center text-lg font-medium break-all underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent"
             >
               {site.email}
             </a>
             <p className="mt-2 text-sm text-muted">{contact.responseTime}</p>
           </div>
-          <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-forest/25 px-4 py-2 text-xs font-semibold text-forest">
-            <span aria-hidden="true" className="size-2 rounded-full bg-forest" />
+          {/* The one status dot on the page: it marks real availability. */}
+          <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium">
+            <span aria-hidden="true" className="size-2 rounded-full bg-[#3f9b52]" />
             {contact.availability}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-line/80 bg-white p-5 shadow-[0_24px_70px_-35px_rgba(18,43,39,0.35)] md:p-8">
+        <div className="card p-5 shadow-[0_30px_80px_-40px_rgb(16_36_31/0.35)] md:p-9 lg:col-span-7 dark:shadow-none">
           {status === 'success' ? (
             <div className="flex min-h-[34rem] flex-col items-start justify-center py-8">
-              <span className="inline-flex size-14 items-center justify-center rounded-full bg-signal">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-7"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
+              <span className="inline-flex size-14 items-center justify-center rounded-full bg-signal text-on-signal">
+                <CheckIcon aria-hidden="true" className="size-7" weight="bold" />
               </span>
               <h3
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="mt-7 text-3xl leading-tight font-semibold tracking-[-0.04em]"
+                className="mt-7 text-3xl leading-tight font-[560] tracking-[-0.035em]"
               >
                 {contact.successTitle}
               </h3>
@@ -88,7 +78,7 @@ export function LeadForm() {
             </div>
           ) : (
             <>
-              <h3 className="text-2xl font-semibold tracking-[-0.035em]">
+              <h3 className="text-2xl font-[560] tracking-[-0.03em]">
                 {contact.formTitle}
               </h3>
               <p className="mt-2 text-xs text-muted">{contact.requiredNote}</p>
@@ -109,12 +99,13 @@ export function LeadForm() {
                     <FormField
                       id="name"
                       label={contact.fields.name.label}
-                      error={errors.name}
+                      error={errors.name && contact.errors.name}
                       required
                     >
                       {({ describedBy }) => (
                         <input
                           id="name"
+                          dir="auto"
                           name="name"
                           type="text"
                           autoComplete="name"
@@ -135,12 +126,13 @@ export function LeadForm() {
                     <FormField
                       id="email"
                       label={contact.fields.email.label}
-                      error={errors.email}
+                      error={errors.email && contact.errors.email}
                       required
                     >
                       {({ describedBy }) => (
                         <input
                           id="email"
+                          dir="ltr"
                           name="email"
                           type="email"
                           inputMode="email"
@@ -162,11 +154,12 @@ export function LeadForm() {
                       <FormField
                         id="company"
                         label={contact.fields.company.label}
-                        error={errors.company}
+                        error={errors.company && contact.errors.company}
                       >
                         {({ describedBy }) => (
                           <input
                             id="company"
+                            dir="auto"
                             name="company"
                             type="text"
                             autoComplete="organization"
@@ -188,7 +181,7 @@ export function LeadForm() {
                     <FormField
                       id="service"
                       label={contact.fields.service.label}
-                      error={errors.service}
+                      error={errors.service && contact.errors.service}
                       required
                     >
                       {({ describedBy }) => (
@@ -208,9 +201,9 @@ export function LeadForm() {
                           <option value="" disabled>
                             {contact.servicePlaceholder}
                           </option>
-                          {contact.serviceOptions.map((service) => (
+                          {serviceOptions.map((service) => (
                             <option key={service} value={service}>
-                              {service}
+                              {site.serviceLabels[service]}
                             </option>
                           ))}
                         </select>
@@ -220,7 +213,7 @@ export function LeadForm() {
                     <FormField
                       id="budget"
                       label={contact.fields.budget.label}
-                      error={errors.budget}
+                      error={errors.budget && contact.errors.budget}
                       required
                     >
                       {({ describedBy }) => (
@@ -240,9 +233,9 @@ export function LeadForm() {
                           <option value="" disabled>
                             {contact.budgetPlaceholder}
                           </option>
-                          {contact.budgetOptions.map((budget) => (
+                          {budgetOptions.map((budget) => (
                             <option key={budget} value={budget}>
-                              {budget}
+                              {site.budgetLabels[budget]}
                             </option>
                           ))}
                         </select>
@@ -253,13 +246,14 @@ export function LeadForm() {
                       <FormField
                         id="message"
                         label={contact.fields.message.label}
-                        hint={`20–1,000 characters. ${values.message.trim().length}/1,000`}
-                        error={errors.message}
+                        hint={contact.messageHint(values.message.trim().length)}
+                        error={errors.message && contact.errors.message}
                         required
                       >
                         {({ describedBy }) => (
                           <textarea
                             id="message"
+                            dir="auto"
                             name="message"
                             rows={5}
                             required
@@ -282,7 +276,7 @@ export function LeadForm() {
 
                   <div
                     aria-hidden="true"
-                    className="absolute -left-[10000px] size-px overflow-hidden"
+                    className="absolute -start-[10000px] size-px overflow-hidden"
                   >
                     {/* Honeypot. Its id and name avoid words like "website" or "url" that
                         browsers and password managers autofill for real visitors. */}
@@ -303,7 +297,7 @@ export function LeadForm() {
                       role="alert"
                       className="mt-6 rounded-lg bg-error/10 p-4 text-sm text-error"
                     >
-                      {serverError}
+                      {contact[serverError]}
                     </div>
                   )}
 
@@ -311,7 +305,7 @@ export function LeadForm() {
                     <button
                       type="submit"
                       aria-disabled={isSubmitting}
-                      className="button-base bg-ink px-6 text-white hover:bg-forest-light aria-disabled:cursor-wait aria-disabled:opacity-70"
+                      className="button-base button-solid px-6 py-3.5 aria-disabled:cursor-wait aria-disabled:opacity-70"
                     >
                       {isSubmitting && <span aria-hidden="true" className="spinner" />}
                       {isSubmitting

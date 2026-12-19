@@ -84,4 +84,38 @@ describe('POST /api/lead', () => {
     expect(response.statusCode).toBe(500)
     expect(response.body).toEqual({ ok: false, error: 'Something went wrong' })
   })
+
+  it('hands an accepted lead to saveLead with the response id', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const saveLead = vi.fn()
+    const response = mockResponse()
+    await handler({ method: 'POST', body: validLead }, response, { saveLead })
+
+    expect(saveLead).toHaveBeenCalledOnce()
+    const { website: _honeypot, ...stored } = validLead
+    expect(saveLead).toHaveBeenCalledWith({
+      id: (response.body as { id: string }).id,
+      ...stored,
+    })
+  })
+
+  it('never stores a filled honeypot', async () => {
+    const saveLead = vi.fn()
+    await handler(
+      { method: 'POST', body: { ...validLead, website: 'https://spam.example.com' } },
+      mockResponse(),
+      { saveLead },
+    )
+    expect(saveLead).not.toHaveBeenCalled()
+  })
+
+  it('returns 500 when the lead cannot be saved', async () => {
+    const response = mockResponse()
+    await handler({ method: 'POST', body: validLead }, response, {
+      saveLead: () => {
+        throw new Error('disk full')
+      },
+    })
+    expect(response.statusCode).toBe(500)
+  })
 })

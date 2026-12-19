@@ -12,8 +12,12 @@ RUN npm run build
 
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS production
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    DATA_DIR=/app/data
 WORKDIR /app
+
+# Leads are stored in SQLite here; mount a volume so they survive rebuilds.
+RUN mkdir -p /app/data && chown node:node /app/data
 
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/dist-server ./dist-server

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { validateLead } from '../shared/validateLead.js'
+import { validateLead, type LeadPayload } from '../shared/validateLead.js'
 
 type LeadRequest = {
   method?: string
@@ -12,13 +12,22 @@ type LeadResponse = {
   json: (body: unknown) => unknown
 }
 
+export type LeadHandlerOptions = {
+  /** Persists an accepted lead. If it throws, the visitor gets a 500 and can retry. */
+  saveLead?: (lead: Omit<LeadPayload, 'website'> & { id: string }) => void
+}
+
 const MAX_BODY_BYTES = 10 * 1024
 
 function responseId() {
   return `lead_${randomUUID().replaceAll('-', '')}`
 }
 
-export default async function handler(request: LeadRequest, response: LeadResponse) {
+export default async function handler(
+  request: LeadRequest,
+  response: LeadResponse,
+  { saveLead }: LeadHandlerOptions = {},
+) {
   response.setHeader('Cache-Control', 'no-store')
 
   if (request.method !== 'POST') {
@@ -65,6 +74,8 @@ export default async function handler(request: LeadRequest, response: LeadRespon
     }
 
     const id = responseId()
+    const { website: _honeypot, ...lead } = result.data
+    saveLead?.({ id, ...lead })
     console.log(
       JSON.stringify({
         event: 'lead_accepted',
@@ -72,6 +83,7 @@ export default async function handler(request: LeadRequest, response: LeadRespon
         service: result.data.service,
         budget: result.data.budget,
         hasCompany: Boolean(result.data.company),
+        stored: Boolean(saveLead),
       }),
     )
     return response.status(201).json({ ok: true, id })

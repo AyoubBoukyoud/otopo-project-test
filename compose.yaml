@@ -8,6 +8,12 @@ services:
     restart: unless-stopped
     ports:
       - '127.0.0.1:3000:3000'
+    environment:
+      # Turns on the lead inbox at /admin. Set it in an untracked .env file.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      # The root filesystem is read-only; leads.db lives on this named volume.
+      - lead-data:/app/data
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -33,3 +39,6 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+
+volumes:
+  lead-data:
