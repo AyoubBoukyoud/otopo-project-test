@@ -17,6 +17,7 @@ function App() {
 
   return (
     <>
+      <div aria-hidden="true" className="scroll-progress" />
       <Header />
       <main id="main-content" tabIndex={-1}>
         <Hero />

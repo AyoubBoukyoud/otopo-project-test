@@ -66,10 +66,10 @@ export function Services() {
             return (
               <article
                 key={service.title}
-                className={`card reveal flex md:min-h-[19rem] flex-col p-6 transition-transform duration-300 ease-out hover:-translate-y-1 md:p-8 ${tile.span} ${tile.tone}`}
+                className={`card reveal reveal-delay-${index} group flex md:min-h-[19rem] flex-col p-6 transition-transform duration-300 ease-out hover:-translate-y-1.5 md:p-8 ${tile.span} ${tile.tone}`}
               >
                 <span
-                  className={`inline-flex size-12 items-center justify-center rounded-xl ${tile.icon}`}
+                  className={`inline-flex size-12 items-center justify-center rounded-xl transition-transform duration-300 ease-out group-hover:-rotate-3 group-hover:scale-110 ${tile.icon}`}
                 >
                   <ServiceIcon aria-hidden="true" className="size-6" weight="duotone" />
                 </span>

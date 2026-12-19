@@ -47,15 +47,18 @@ export function LeadForm() {
           </div>
           {/* The one status dot on the page: it marks real availability. */}
           <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium">
-            <span aria-hidden="true" className="size-2 rounded-full bg-[#3f9b52]" />
+            <span
+              aria-hidden="true"
+              className="motion-pulse size-2 rounded-full bg-[#3f9b52]"
+            />
             {contact.availability}
           </p>
         </div>
 
-        <div className="card p-5 shadow-[0_30px_80px_-40px_rgb(16_36_31/0.35)] md:p-9 lg:col-span-7 dark:shadow-none">
+        <div className="card reveal p-5 shadow-[0_30px_80px_-40px_rgb(16_36_31/0.35)] md:p-9 lg:col-span-7 dark:shadow-none">
           {status === 'success' ? (
-            <div className="flex min-h-[34rem] flex-col items-start justify-center py-8">
-              <span className="inline-flex size-14 items-center justify-center rounded-full bg-signal text-on-signal">
+            <div className="motion-success flex min-h-[34rem] flex-col items-start justify-center py-8">
+              <span className="motion-check inline-flex size-14 items-center justify-center rounded-full bg-signal text-on-signal">
                 <CheckIcon aria-hidden="true" className="size-7" weight="bold" />
               </span>
               <h3

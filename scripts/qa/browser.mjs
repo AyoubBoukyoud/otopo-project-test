@@ -11,6 +11,8 @@ const browser = await chromium.launch({
 })
 const axeSource = await readFile('node_modules/axe-core/axe.min.js', 'utf8')
 const report = []
+let skipLinkFocused = false
+let mainFocused = false
 
 for (const width of [320, 375, 768, 1024, 1440]) {
   // Reduced motion, so sections that reveal on scroll are visible in full-page captures.
@@ -23,6 +25,22 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     if (message.type() === 'error') consoleErrors.push(message.text())
   })
   await page.goto(baseUrl, { waitUntil: 'networkidle' })
+  if (width === 320) {
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+    await page.keyboard.press('Tab')
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute('href') === '#main-content',
+    )
+    skipLinkFocused = await page
+      .locator('a', { hasText: 'Skip to content' })
+      .evaluate((element) => element === document.activeElement)
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.activeElement?.id === 'main-content')
+    mainFocused = await page
+      .locator('main')
+      .evaluate((element) => element === document.activeElement)
+  }
   // Evaluate instead of adding a <script> tag, so the page's CSP stays enforced.
   await page.evaluate(axeSource)
   const axeResults = await page.evaluate(async () => {
@@ -54,16 +72,9 @@ for (const width of [320, 375, 768, 1024, 1440]) {
 }
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+const session = await page.context().newCDPSession(page)
+await session.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 await page.goto(baseUrl, { waitUntil: 'networkidle' })
-
-await page.keyboard.press('Tab')
-const skipLinkFocused = await page
-  .locator('a', { hasText: 'Skip to content' })
-  .evaluate((element) => element === document.activeElement)
-await page.keyboard.press('Enter')
-const mainFocused = await page
-  .locator('main')
-  .evaluate((element) => element === document.activeElement)
 
 const firstFaq = page.locator('#faq-button-0')
 await firstFaq.focus()

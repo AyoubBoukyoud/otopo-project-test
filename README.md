@@ -83,9 +83,10 @@ database server to run, secure or back up separately. The storage sits behind on
 module (`server/leadStore.ts`), so moving to PostgreSQL later only changes that file.
 
 No UI kit, animation library, form library, state manager, analytics or third-party
-runtime scripts are used. Motion is plain CSS: the hero eases in on load, and sections
-rise into place as they scroll into view (in browsers with CSS view timelines). Both
-are turned off for visitors who prefer reduced motion.
+runtime scripts are used. Motion combines CSS view timelines with small, targeted UI
+effects: staggered cards, chart bars, a floating enquiry, animated statistics and a
+scroll-progress indicator. Everything is disabled for visitors who prefer reduced
+motion.
 
 ## Project structure
 
@@ -162,14 +163,15 @@ named volume, so they survive rebuilds and restarts. Stop it with
 
 ## Quality commands
 
-| Command                | Purpose                                              |
-| ---------------------- | ---------------------------------------------------- |
-| `npm run lint`         | Run oxlint                                           |
-| `npm run format:check` | Check Prettier formatting                            |
-| `npm test`             | Run validator, API, server, store and admin tests    |
-| `npm run build`        | Type-check and build the browser and Node bundles    |
-| `npm run qa:api`       | Exercise the real lead handler over HTTP             |
-| `npm run qa:browser`   | Check responsive layout, axe and keyboard/form flows |
+| Command                | Purpose                                                |
+| ---------------------- | ------------------------------------------------------ |
+| `npm run lint`         | Run oxlint                                             |
+| `npm run format:check` | Check Prettier formatting                              |
+| `npm test`             | Run validator, API, server, store and admin tests      |
+| `npm run build`        | Type-check and build the browser and Node bundles      |
+| `npm run qa:api`       | Exercise the real lead handler over HTTP               |
+| `npm run qa:browser`   | Check responsive layout, axe and keyboard/form flows   |
+| `npm run qa:motion`    | Verify animation, counters and reduced-motion behavior |
 
 The browser check expects Chromium at `/usr/bin/chromium` and a running site at
 `http://127.0.0.1:5173`. Override these with `CHROME_PATH` and `BASE_URL`:
@@ -397,7 +399,8 @@ Approximate, from my own notes.
 | Optional: admin inbox and lead storage             | 1.0     |
 | Optional: dark mode and Arabic                     | 0.5     |
 | Optional: Docker, VPS and security hardening       | 0.5     |
-| **Total, including extras**                        | **7.0** |
+| Optional: motion and interaction polish            | 0.2     |
+| **Total, including extras**                        | **7.2** |
 
 ## What I would improve next
 

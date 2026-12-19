@@ -24,7 +24,7 @@ export function Faq() {
             const panelId = `faq-panel-${index}`
 
             return (
-              <div key={index} className="border-b border-line first:border-t">
+              <div key={index} className="reveal border-b border-line first:border-t">
                 <h3 className="m-0">
                   <button
                     id={buttonId}

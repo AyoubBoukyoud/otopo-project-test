@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "qa:api": "tsx scripts/qa/api.mjs",
-    "qa:browser": "node scripts/qa/browser.mjs"
+    "qa:browser": "node scripts/qa/browser.mjs",
+    "qa:motion": "node scripts/qa/motion.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

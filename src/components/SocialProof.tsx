@@ -1,4 +1,5 @@
 import { useSite } from '../content/useSite'
+import { CountUp } from './CountUp'
 
 function Person({
   name,
@@ -51,7 +52,7 @@ export function SocialProof() {
                 {stat.label}
               </dt>
               <dd className="order-1 m-0 text-[clamp(2.5rem,5vw,4rem)] leading-none font-[560] tracking-[-0.05em] text-accent">
-                <bdi dir="ltr">{stat.value}</bdi>
+                <CountUp value={stat.value} />
               </dd>
             </div>
           ))}
@@ -59,7 +60,7 @@ export function SocialProof() {
 
         <div className="mt-16 grid gap-4 md:mt-20 lg:grid-cols-12">
           {featured && (
-            <figure className="card reveal m-0 flex flex-col justify-between p-7 md:p-10 lg:col-span-7">
+            <figure className="card reveal m-0 flex flex-col justify-between p-7 transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_24px_60px_-40px_rgb(16_36_31/0.35)] md:p-10 lg:col-span-7">
               <blockquote className="m-0">
                 <p className="m-0 max-w-[30ch] text-[clamp(1.5rem,2.6vw,2.125rem)] leading-[1.25] font-[480] tracking-[-0.025em] text-balance">
                   {ui.openQuote}
@@ -72,7 +73,10 @@ export function SocialProof() {
           )}
           <div className="grid gap-4 lg:col-span-5">
             {others.map((testimonial) => (
-              <figure key={testimonial.name} className="card reveal m-0 p-7">
+              <figure
+                key={testimonial.name}
+                className="card reveal m-0 p-7 transition-transform duration-300 ease-out hover:-translate-y-1"
+              >
                 <blockquote className="m-0">
                   <p className="m-0 text-lg leading-relaxed">
                     {ui.openQuote}

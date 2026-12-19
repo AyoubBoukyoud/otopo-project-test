@@ -24,7 +24,7 @@ export function HeroVisual() {
     <div
       role="img"
       aria-label={visual.label}
-      className="enter-media relative isolate overflow-hidden rounded-2xl bg-paper-deep px-4 pt-6 pb-28 sm:px-8 sm:pt-10 sm:pb-10 lg:px-10 lg:pt-12"
+      className="enter-media group relative isolate overflow-hidden rounded-2xl bg-paper-deep px-4 pt-6 pb-28 sm:px-8 sm:pt-10 sm:pb-10 lg:px-10 lg:pt-12"
     >
       <div
         aria-hidden="true"
@@ -33,7 +33,7 @@ export function HeroVisual() {
 
       <div aria-hidden="true">
         {/* Browser window with the client's site. */}
-        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-[0_30px_80px_-40px_rgba(16,36,31,0.45)] sm:me-16 lg:me-24">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-[0_30px_80px_-40px_rgba(16,36,31,0.45)] transition-transform duration-500 ease-out group-hover:-translate-y-1 sm:me-16 lg:me-24">
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="flex gap-1.5">
               <span className="size-2.5 rounded-full bg-line" />
@@ -99,7 +99,7 @@ export function HeroVisual() {
             {bars.map((height, index) => (
               <span
                 key={height}
-                className={`${height} flex-1 rounded-sm ${
+                className={`${height} chart-bar flex-1 rounded-sm ${
                   index === bars.length - 1 ? 'bg-forest dark:bg-accent' : 'bg-line'
                 }`}
               />
@@ -108,9 +108,9 @@ export function HeroVisual() {
         </div>
 
         {/* A new enquiry arriving in the inbox. */}
-        <div className="absolute end-6 top-20 hidden items-center gap-3 rounded-full border border-line bg-surface py-2 ps-2 pe-4 shadow-[0_18px_50px_-28px_rgba(16,36,31,0.55)] sm:flex lg:end-8 lg:top-24">
+        <div className="motion-lead absolute end-6 top-20 hidden items-center gap-3 rounded-full border border-line bg-surface py-2 ps-2 pe-4 shadow-[0_18px_50px_-28px_rgba(16,36,31,0.55)] sm:flex lg:end-8 lg:top-24">
           <span className="relative flex size-8 items-center justify-center rounded-full bg-signal">
-            <span className="size-2 rounded-full bg-forest" />
+            <span className="motion-pulse size-2 rounded-full bg-forest" />
           </span>
           <span>
             <span className="block text-xs font-semibold">{visual.leadTitle}</span>
