@@ -13,7 +13,11 @@ const axeSource = await readFile('node_modules/axe-core/axe.min.js', 'utf8')
 const report = []
 
 for (const width of [320, 375, 768, 1024, 1440]) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  // Reduced motion, so sections that reveal on scroll are visible in full-page captures.
+  const page = await browser.newPage({
+    viewport: { width, height: 900 },
+    reducedMotion: 'reduce',
+  })
   const consoleErrors = []
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text())

@@ -1,9 +1,35 @@
 import { budgetOptions, serviceOptions } from '../../shared/validateLead'
 
+type ServiceOption = (typeof serviceOptions)[number]
+type BudgetOption = (typeof budgetOptions)[number]
+
 export const site = {
   name: 'Morrowline Studio',
   shortName: 'Morrowline',
   email: 'hello@morrowline.example.com',
+  documentTitle: 'Morrowline Studio | Websites that turn visitors into clients',
+  ui: {
+    skipLink: 'Skip to content',
+    navLabel: 'Main navigation',
+    logoLabel: 'Morrowline Studio, back to top',
+    openQuote: '“',
+    closeQuote: '”',
+    required: '(required)',
+  },
+  /** Display names for the service and budget values the API stores in English. */
+  serviceLabels: {
+    'Brand strategy': 'Brand strategy',
+    'Website design & build': 'Website design & build',
+    'Product UX': 'Product UX',
+    'Growth & conversion': 'Growth & conversion',
+    'Not sure yet': 'Not sure yet',
+  } satisfies Record<ServiceOption, string>,
+  budgetLabels: {
+    'Under €5k': 'Under €5k',
+    '€5–15k': '€5-15k',
+    '€15–40k': '€15-40k',
+    '€40k+': '€40k+',
+  } satisfies Record<BudgetOption, string>,
   nav: [
     { label: 'Services', href: '#services' },
     { label: 'Results', href: '#results' },
@@ -11,27 +37,21 @@ export const site = {
     { label: 'Contact', href: '#contact' },
   ],
   hero: {
-    eyebrow: 'Independent digital agency',
-    eyebrowDetail: 'Working worldwide',
+    eyebrow: 'Independent digital studio',
     title: 'Websites that turn visitors into clients.',
     description:
-      'Morrowline Studio designs and builds fast, accessible sites for growing B2B teams, from first sketch to launch in six weeks.',
+      'We design and build fast, accessible websites for growing B2B teams. Most launch in six weeks.',
     primaryCta: 'Start a project',
     secondaryCta: 'See what we do',
     imageAlt: 'A light-filled studio hallway with glass walls and modern workspaces',
-    imageCaption: 'A clearer path from good idea to great website.',
-    launchValue: '06',
-    launchLabel: 'weeks to a typical launch',
   },
   services: {
-    eyebrow: 'What we do',
     title: 'One senior team, from first idea to first conversion.',
     description:
       'Strategy, design and development sit at the same table. That means fewer handoffs, sharper decisions and a site that works as one.',
     items: [
       {
         icon: 'compass',
-        number: '01',
         title: serviceOptions[0],
         description:
           'Find the sharpest version of your story and a clear position your audience remembers.',
@@ -39,7 +59,6 @@ export const site = {
       },
       {
         icon: 'layers',
-        number: '02',
         title: serviceOptions[1],
         description:
           'Purposeful design and clean code, brought together in a site that is easy to run.',
@@ -47,7 +66,6 @@ export const site = {
       },
       {
         icon: 'cursor',
-        number: '03',
         title: serviceOptions[2],
         description:
           'Turn complicated product journeys into simple, confident moments for your users.',
@@ -55,7 +73,6 @@ export const site = {
       },
       {
         icon: 'chart',
-        number: '04',
         title: serviceOptions[3],
         description:
           'Remove friction, sharpen your calls to action and keep improving after launch.',
@@ -64,18 +81,17 @@ export const site = {
     ],
   },
   proof: {
-    eyebrow: 'Small team. Solid outcomes.',
     title: 'Built for momentum, measured in results.',
     stats: [
       { value: '48', label: 'projects shipped' },
       { value: '4.9/5', label: 'average client rating' },
       { value: '+37%', label: 'average conversion lift' },
-      { value: '08', label: 'years running' },
+      { value: '8', label: 'years running' },
     ],
     testimonials: [
       {
         quote:
-          'Morrowline gave us the clarity we had been missing. The new site finally sounds like us—and our sales team uses it every day.',
+          'Morrowline gave us the clarity we had been missing. The new site finally sounds like us, and our sales team uses it every day.',
         name: 'Nadia Ellis',
         role: 'Co-founder, Fieldwork Labs',
         initials: 'NE',
@@ -97,7 +113,6 @@ export const site = {
     ],
   },
   faq: {
-    eyebrow: 'Good questions',
     title: 'A few things you might be wondering.',
     description:
       'Every project is a little different. These are the answers that usually help before we talk.',
@@ -135,7 +150,6 @@ export const site = {
     ],
   },
   contact: {
-    eyebrow: 'Start a project',
     title: 'Have a good idea? Let’s give it a great website.',
     description:
       'Tell us where you are and where you want to go. We’ll reply with useful next steps within two working days.',
@@ -172,6 +186,19 @@ export const site = {
     budgetPlaceholder: 'Select a budget range',
     budgetOptions,
     serviceOptions,
+    errors: {
+      name: 'Enter your name (at least 2 characters).',
+      email: 'Enter a valid email, like name@company.com.',
+      company: 'Keep the company name under 100 characters.',
+      service: 'Choose a service.',
+      budget: 'Choose a budget range.',
+      message: 'Tell us a bit more (at least 20 characters).',
+      website: '',
+    },
+    messageHint: (length: number) =>
+      `20-1,000 characters. ${length.toLocaleString('en')}/1,000`,
+    fieldsNeedAttention: (count: number) =>
+      `${count} ${count === 1 ? 'field needs' : 'fields need'} attention`,
   },
   footer: {
     tagline: 'Clear thinking. Thoughtful design. Better websites.',
@@ -182,3 +209,16 @@ export const site = {
     copyright: '© 2026 Morrowline Studio',
   },
 } as const
+
+/** Turns literal string types into `string`, so a translation can match the shape. */
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => R
+    : T extends readonly (infer U)[]
+      ? readonly Widen<U>[]
+      : T extends object
+        ? { readonly [K in keyof T]: Widen<T[K]> }
+        : T
+
+export type SiteContent = Widen<typeof site>

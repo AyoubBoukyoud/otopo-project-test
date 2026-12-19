@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Faq } from './components/Faq'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -5,8 +6,15 @@ import { Hero } from './components/Hero'
 import { LeadForm } from './components/LeadForm'
 import { Services } from './components/Services'
 import { SocialProof } from './components/SocialProof'
+import { useSite } from './content/useSite'
 
 function App() {
+  const { documentTitle } = useSite()
+
+  useEffect(() => {
+    document.title = documentTitle
+  }, [documentTitle])
+
   return (
     <>
       <Header />

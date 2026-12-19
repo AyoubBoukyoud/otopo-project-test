@@ -1,4 +1,6 @@
+import { WarningCircleIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { useSite } from '../content/useSite'
 
 type FormFieldProps = {
   id: string
@@ -17,16 +19,17 @@ export function FormField({
   required = false,
   children,
 }: FormFieldProps) {
+  const { ui } = useSite()
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
         {label}
         {required && (
-          <span className="ml-1.5 text-xs font-normal text-muted">(required)</span>
+          <span className="ms-1.5 text-xs font-normal text-muted">{ui.required}</span>
         )}
       </label>
       {children({ describedBy })}
@@ -40,15 +43,7 @@ export function FormField({
           id={errorId}
           className="mt-2 mb-0 flex items-start gap-1.5 text-sm text-error"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="mt-0.5 size-4 shrink-0"
-            fill="none"
-          >
-            <circle cx="8" cy="8" r="6.5" stroke="currentColor" />
-            <path d="M8 4.5v4M8 11.5v.1" stroke="currentColor" strokeLinecap="round" />
-          </svg>
+          <WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>{error}</span>
         </p>
       )}
