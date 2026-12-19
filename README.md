@@ -52,7 +52,8 @@ Required by the brief:
 - Loading, success, server-validation, failure and timeout states
 - A real `/api/lead` endpoint instead of a mock
 - Keyboard-operable controls, visible focus styles and reduced-motion support
-- AVIF/WebP images at three widths with fixed dimensions and responsive sources
+- A hero illustration of a client site, its results and a new enquiry, built in HTML and CSS
+  instead of a stock photo, so it stays sharp, follows dark mode and mirrors in Arabic
 
 Optional extras, beyond the brief:
 
@@ -104,7 +105,6 @@ src/
   preferences/            theme and language store, and their toggle buttons
   hooks/useLeadForm.ts    form state, submission and focus management
   admin/                  admin inbox: sign-in, lead list and lead detail
-  assets/                 responsive AVIF and WebP artwork
 tests/                    validator, API, server, store and admin tests
 scripts/qa/               HTTP and browser quality checks
 deploy/Caddyfile          production subdomain reverse-proxy block
@@ -410,8 +410,6 @@ Approximate, from my own notes.
 
 ## Credits
 
-- Hero photo: [Unsplash](https://images.unsplash.com/photo-1497366754035-f200968a6e72),
-  under the Unsplash License; resized and converted with sharp
 - Icons: [Phosphor Icons](https://phosphoricons.com), MIT License
 - Fonts: Geist and IBM Plex Sans Arabic, SIL Open Font License, via Fontsource
 - All demonstration copy, statistics and testimonials are fictional
