@@ -372,9 +372,9 @@ Lighthouse mobile on the live site (https://otopo.ayoubboukyoud.tech, Dec 19, 20
 | Accessibility            | ≥ 95     | 100    |
 | Best practices           | ≥ 95     | 100    |
 | SEO                      | ≥ 95     | 100    |
-| JavaScript, gzipped      | < 100 KB | 87 KB  |
+| JavaScript, gzipped      | < 100 KB | 94 KB  |
 | CSS, gzipped             | < 15 KB  | 10 KB  |
-| Total first load         | < 300 KB | 154 KB |
+| Total first load         | < 300 KB | 135 KB |
 | Largest Contentful Paint | < 2.5 s  | 1.7 s  |
 | Cumulative Layout Shift  | < 0.05   | 0      |
 
