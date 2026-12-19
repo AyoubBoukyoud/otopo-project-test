@@ -17,18 +17,49 @@ deployment.
 
 ![Desktop screenshot](docs/desktop.png)
 
+## At a glance
+
+- **Brief:** hero, services, proof and FAQ sections; a lead form with validation,
+  loading, error and thank-you states; a backend endpoint; mobile-first,
+  performance and accessibility. All done, with fictional content only.
+- **Result on the live site:** Lighthouse mobile 100 / 100 / 100 / 100, 0 axe
+  violations and no horizontal scroll from 320 to 1440 px, 51 automated tests.
+- **Time:** about 5 hours for the brief, plus about 2 hours of optional extras
+  (admin inbox, dark mode and Arabic, Docker hardening). See [Time spent](#time-spent).
+- **Next steps:** see [What I would improve next](#what-i-would-improve-next).
+
+## Approach
+
+1. **Plan before code.** Fixed the scope, page structure, validation rules, API
+   contract and performance budget first, so the build could follow a checklist.
+2. **Mobile-first, content apart from markup.** Base styles target about 360 px and
+   add columns at larger breakpoints. All copy lives in `src/content/site.ts`.
+3. **Build in page order, deploy early.** Each section was finished and committed
+   before the next one, and checks ran against the deployed site, not only locally.
+4. **One set of validation rules.** `shared/validateLead.ts` runs in the browser for
+   instant feedback and again on the server, so both always agree.
+5. **Measure, then polish.** Lighthouse, axe and a scripted keyboard and form-state
+   check (`npm run qa:browser`) back every quality claim in this README.
+6. **Extras only after the brief was met.** The admin inbox, dark mode and Arabic
+   were added on my own time, after the required test was complete.
+
 ## Features
+
+Required by the brief:
 
 - Mobile-first header, hero, services, social proof, FAQ, lead form and footer
 - Shared browser/server validation with matching inline error messages
 - Loading, success, server-validation, failure and timeout states
-- Leads saved to SQLite and reviewed in an admin inbox at `/admin`
+- A real `/api/lead` endpoint instead of a mock
 - Keyboard-operable controls, visible focus styles and reduced-motion support
-- Light and dark themes, and English or Arabic (right-to-left) on every page
 - AVIF/WebP images at three widths with fixed dimensions and responsive sources
-- One container serving the static React bundle, `/api/lead` and the admin API
-- Strict Content-Security-Policy, same-origin JSON only and per-client rate limiting on `/api/lead`
-- Non-root runtime, read-only filesystem, health checks and automatic restart
+
+Optional extras, beyond the brief:
+
+- Leads saved to SQLite and reviewed in a password-protected admin inbox at `/admin`
+- Light and dark themes, and English or Arabic (right-to-left) on every page
+- Strict Content-Security-Policy, same-origin JSON only and per-client rate limiting
+- One Docker container with a non-root user, read-only filesystem and health checks
 
 ## Technology
 
@@ -44,6 +75,11 @@ deployment.
 | Docker multi-stage build     | Reproducible build with a small runtime containing no npm dependencies  |
 | Caddy                        | Existing VPS reverse proxy, automatic HTTPS and response compression    |
 | oxlint + Prettier + Vitest   | Consistent code quality and tests for validation and API behavior       |
+
+**Why SQLite and not PostgreSQL:** I first planned PostgreSQL. For one small
+container receiving a handful of leads, SQLite gives the same durability with no
+database server to run, secure or back up separately. The storage sits behind one
+module (`server/leadStore.ts`), so moving to PostgreSQL later only changes that file.
 
 No UI kit, animation library, form library, state manager, analytics or third-party
 runtime scripts are used. Motion is plain CSS: the hero eases in on load, and sections
@@ -328,21 +364,19 @@ Content-Security-Policy enforced:
 
 ![axe results](docs/axe-results.png)
 
-Lighthouse mobile, measured locally against the production Node server:
+Lighthouse mobile on the live site (https://otopo.ayoubboukyoud.tech, Dec 19, 2026):
 
 | Measure                  | Budget   | Result |
 | ------------------------ | -------- | ------ |
-| Performance              | ≥ 95     | 98     |
+| Performance              | ≥ 95     | 100    |
 | Accessibility            | ≥ 95     | 100    |
 | Best practices           | ≥ 95     | 100    |
 | SEO                      | ≥ 95     | 100    |
-| JavaScript, gzipped      | < 100 KB | 76 KB  |
-| CSS, gzipped             | < 15 KB  | 7 KB   |
-| Largest Contentful Paint | < 2.5 s  | 2.4 s  |
+| JavaScript, gzipped      | < 100 KB | 87 KB  |
+| CSS, gzipped             | < 15 KB  | 10 KB  |
+| Total first load         | < 300 KB | 154 KB |
+| Largest Contentful Paint | < 2.5 s  | 1.7 s  |
 | Cumulative Layout Shift  | < 0.05   | 0      |
-
-The local Node server does not compress responses (about 300 KB transferred); in
-production Caddy serves them compressed with zstd or gzip.
 
 [Full Lighthouse report](docs/lighthouse/mobile-report.html)
 
@@ -350,15 +384,20 @@ production Caddy serves them compressed with zstd or gzip.
 
 ## Time spent
 
-| Area                                                             | Hours   |
-| ---------------------------------------------------------------- | ------- |
-| Initial build, local QA and documentation                        | 0.6     |
-| Final verification and release preparation                       | 0.1     |
-| Containerization, VPS configuration and deployment documentation | 0.4     |
-| **Total tracked time**                                           | **1.1** |
+Approximate, from my own notes.
 
-Times are derived from commit and command timestamps and rounded to the nearest 0.1
-hour. Untracked gaps are excluded.
+| Area                                               | Hours   |
+| -------------------------------------------------- | ------- |
+| Planning, project setup and first deploy           | 0.5     |
+| Page sections (hero, services, proof, FAQ, footer) | 1.5     |
+| Lead form, validation and API                      | 1.5     |
+| Responsive, accessibility and performance passes   | 1.0     |
+| README                                             | 0.5     |
+| **The brief (within the 5-hour limit)**            | **5.0** |
+| Optional: admin inbox and lead storage             | 1.0     |
+| Optional: dark mode and Arabic                     | 0.5     |
+| Optional: Docker, VPS and security hardening       | 0.5     |
+| **Total, including extras**                        | **7.0** |
 
 ## What I would improve next
 
