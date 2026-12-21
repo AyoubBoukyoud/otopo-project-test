@@ -22,9 +22,8 @@ deployment.
 - **Brief:** hero, services, proof and FAQ sections; a lead form with validation,
   loading, error and thank-you states; a backend endpoint; mobile-first,
   performance and accessibility. All done, with fictional content only.
-- **Current local build:** Lighthouse mobile 100 / 100 / 100 / 100 on the deployed
-  baseline, 0 axe violations and no horizontal scroll from 320 to 1440 px in the
-  updated build, 54 automated tests.
+- **Current live build:** Lighthouse mobile 100 / 100 / 100 / 100, 0 axe
+  violations and no horizontal scroll from 320 to 1440 px, 54 automated tests.
 - **Time:** about 5 hours for the brief, plus about 3.7 hours of optional extras
   (admin inbox, dark mode and Arabic, Docker hardening). See [Time spent](#time-spent).
 - **Next steps:** see [What I would improve next](#what-i-would-improve-next).
@@ -374,7 +373,7 @@ Content-Security-Policy enforced:
 
 ![axe results](docs/axe-results.png)
 
-Lighthouse mobile on the live site (https://otopo.ayoubboukyoud.tech, Dec 19, 2026):
+Lighthouse mobile on the live site (https://otopo.ayoubboukyoud.tech, Dec 21, 2026):
 
 | Measure                  | Budget   | Result |
 | ------------------------ | -------- | ------ |
@@ -382,10 +381,10 @@ Lighthouse mobile on the live site (https://otopo.ayoubboukyoud.tech, Dec 19, 20
 | Accessibility            | ≥ 95     | 100    |
 | Best practices           | ≥ 95     | 100    |
 | SEO                      | ≥ 95     | 100    |
-| JavaScript, gzipped      | < 100 KB | 94 KB  |
-| CSS, gzipped             | < 15 KB  | 10 KB  |
-| Total first load         | < 300 KB | 135 KB |
-| Largest Contentful Paint | < 2.5 s  | 1.7 s  |
+| JavaScript, gzipped      | < 100 KB | 95 KB  |
+| CSS, gzipped             | < 15 KB  | 11 KB  |
+| Total first load         | < 300 KB | 156 KB |
+| Largest Contentful Paint | < 2.5 s  | 1.0 s  |
 | Cumulative Layout Shift  | < 0.05   | 0      |
 
 [Full Lighthouse report](docs/lighthouse/mobile-report.html)
