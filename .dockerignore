@@ -6,7 +6,7 @@ dist-server
 .vercel
 .env*
 docs
-scripts
+scripts/qa
 Dockerfile
 compose*.yaml
 *.log
