@@ -133,6 +133,12 @@ describe('static files', () => {
     expect(policy).not.toContain('unsafe-inline')
   })
 
+  it('sends matching framing and opener protections', async () => {
+    const headers = (await fetch(baseUrl)).headers
+    expect(headers.get('x-frame-options')).toBe('DENY')
+    expect(headers.get('cross-origin-opener-policy')).toBe('same-origin')
+  })
+
   it('returns a real 404 for unknown pages and files', async () => {
     const page = await fetch(`${baseUrl}/does-not-exist`)
     expect(page.status).toBe(404)

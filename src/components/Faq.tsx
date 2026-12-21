@@ -1,4 +1,3 @@
-import { PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useSite } from '../content/useSite'
 
@@ -39,11 +38,11 @@ export function Faq() {
                       aria-hidden="true"
                       className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-[transform,background-color,border-color] duration-300 ${
                         isOpen
-                          ? 'rotate-45 border-transparent bg-signal text-on-signal'
+                          ? 'border-transparent bg-signal text-on-signal'
                           : 'border-line group-hover:border-ink'
                       }`}
                     >
-                      <PlusIcon className="size-4" />
+                      <span className={`faq-morph size-4 ${isOpen ? 'is-open' : ''}`} />
                     </span>
                   </button>
                 </h3>

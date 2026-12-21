@@ -8,6 +8,13 @@ export const site = {
   shortName: 'Morrowline',
   email: 'hello@morrowline.example.com',
   documentTitle: 'Morrowline Studio | Websites that turn visitors into clients',
+  metadata: {
+    description:
+      'Morrowline Studio is a fictional digital agency designing fast, accessible websites for growing B2B teams.',
+    socialTitle: 'Morrowline Studio | Websites that work harder',
+    socialDescription: 'Strategy, design and development for growing B2B teams.',
+    imageAlt: 'Morrowline Studio | Websites that turn visitors into clients',
+  },
   ui: {
     skipLink: 'Skip to content',
     navLabel: 'Main navigation',
@@ -26,8 +33,8 @@ export const site = {
   } satisfies Record<ServiceOption, string>,
   budgetLabels: {
     'Under €5k': 'Under €5k',
-    '€5–15k': '€5-15k',
-    '€15–40k': '€15-40k',
+    '€5–15k': '€5–15k',
+    '€15–40k': '€15–40k',
     '€40k+': '€40k+',
   } satisfies Record<BudgetOption, string>,
   nav: [
@@ -64,6 +71,17 @@ export const site = {
     title: 'One senior team, from first idea to first conversion.',
     description:
       'Strategy, design and development sit at the same table. That means fewer handoffs, sharper decisions and a site that works as one.',
+    interactions: {
+      groupLabel: 'Service ordering',
+      studioOrder: 'Studio order',
+      sortAlphabetically: 'Sort A–Z',
+      expand: 'Show deliverables',
+      collapse: 'Hide deliverables',
+      dragLabel: 'Reorder service',
+      instructions: 'Drag a handle to reorder, or focus it and use the arrow keys.',
+      updated: 'Service order updated.',
+      undo: 'Undo',
+    },
     items: [
       {
         icon: 'compass',
@@ -186,6 +204,8 @@ export const site = {
     },
     requiredNote: 'Fields marked required must be completed.',
     privacyNote: 'We keep your details only to reply to this enquiry.',
+    privacyLabel: 'Privacy policy',
+    privacyHref: '/privacy/',
     submit: 'Send project details',
     sending: 'Sending…',
     retry: 'Try again',

@@ -5,17 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && npm run build:server",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && npm run build:server",
     "build:server": "esbuild server/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist-server/index.mjs",
     "start": "node dist-server/index.mjs",
     "lint": "oxlint",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "generate:social": "node scripts/generate-social.mjs",
     "preview": "vite preview",
     "qa:api": "tsx scripts/qa/api.mjs",
     "qa:browser": "node scripts/qa/browser.mjs",
-    "qa:motion": "node scripts/qa/motion.mjs"
+    "qa:motion": "node scripts/qa/motion.mjs",
+    "qa:interactions": "node scripts/qa/interactions.mjs",
+    "qa:prerender": "node scripts/qa/prerender.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

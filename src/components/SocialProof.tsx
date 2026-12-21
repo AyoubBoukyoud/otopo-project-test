@@ -60,7 +60,7 @@ export function SocialProof() {
 
         <div className="mt-16 grid gap-4 md:mt-20 lg:grid-cols-12">
           {featured && (
-            <figure className="card reveal m-0 flex flex-col justify-between p-7 transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_24px_60px_-40px_rgb(16_36_31/0.35)] md:p-10 lg:col-span-7">
+            <figure className="card reveal m-0 flex flex-col justify-between p-7 transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_24px_60px_-40px_rgb(23_24_43/0.35)] md:p-10 lg:col-span-7">
               <blockquote className="m-0">
                 <p className="m-0 max-w-[30ch] text-[clamp(1.5rem,2.6vw,2.125rem)] leading-[1.25] font-[480] tracking-[-0.025em] text-balance">
                   {ui.openQuote}

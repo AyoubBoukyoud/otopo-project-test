@@ -1,5 +1,5 @@
 import { MoonIcon, SunIcon } from '@phosphor-icons/react'
-import { usePreferences } from './store'
+import { rememberLocale, usePreferences } from './store'
 
 const labels = {
   en: { toDark: 'Switch to dark theme', toLight: 'Switch to light theme' },
@@ -9,19 +9,20 @@ const labels = {
 const controlClass =
   'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-surface'
 
-/** Switches between English and Arabic; the label is the language it switches to. */
+/** Links to the other prerendered locale; the label is the destination language. */
 export function LanguageSwitch({ className = '' }: { className?: string }) {
-  const { locale, setLocale } = usePreferences()
+  const { locale } = usePreferences()
   const next = locale === 'ar' ? 'en' : 'ar'
   return (
-    <button
-      type="button"
+    <a
+      href={next === 'ar' ? '/ar/' : '/'}
+      hrefLang={next}
       lang={next}
-      onClick={() => setLocale(next)}
+      onClick={() => rememberLocale(next)}
       className={`${controlClass} px-3.5 ${className}`}
     >
       {next === 'ar' ? 'العربية' : 'English'}
-    </button>
+    </a>
   )
 }
 
@@ -33,13 +34,13 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       type="button"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={isDark ? labels[locale].toLight : labels[locale].toDark}
+      data-theme={theme}
       className={`${controlClass} ${className}`}
     >
-      {isDark ? (
-        <SunIcon aria-hidden="true" className="size-5" />
-      ) : (
-        <MoonIcon aria-hidden="true" className="size-5" />
-      )}
+      <span className="relative size-5" aria-hidden="true">
+        <SunIcon className="theme-icon theme-sun size-5" />
+        <MoonIcon className="theme-icon theme-moon size-5" />
+      </span>
     </button>
   )
 }

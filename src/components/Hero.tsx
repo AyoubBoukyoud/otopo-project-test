@@ -25,14 +25,22 @@ export function Hero() {
               {hero.description}
             </p>
             <div className="enter enter-3 mt-8 flex flex-wrap items-center gap-3">
-              <a href="#contact" className="button-base button-primary px-6 py-3.5">
+              <a
+                href="#contact"
+                data-magnetic
+                className="button-base button-primary button-expand px-6 py-3.5"
+              >
                 {hero.primaryCta}
                 <ArrowRightIcon
                   aria-hidden="true"
                   className="button-arrow size-4 rtl:-scale-x-100"
                 />
               </a>
-              <a href="#services" className="button-base button-secondary px-6 py-3.5">
+              <a
+                href="#services"
+                data-magnetic
+                className="button-base button-secondary px-6 py-3.5"
+              >
                 {hero.secondaryCta}
               </a>
             </div>

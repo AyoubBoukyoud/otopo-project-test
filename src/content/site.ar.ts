@@ -10,6 +10,13 @@ export const siteAr: SiteContent = {
   shortName: 'Morrowline',
   email: 'hello@morrowline.example.com',
   documentTitle: 'استوديو مورولاين | مواقع تحوّل الزوار إلى عملاء',
+  metadata: {
+    description:
+      'استوديو مورولاين وكالة رقمية خيالية تصمم مواقع سريعة وسهلة الاستخدام لفرق الأعمال النامية.',
+    socialTitle: 'استوديو مورولاين | مواقع تعمل بكفاءة أكبر',
+    socialDescription: 'استراتيجية وتصميم وتطوير لفرق الأعمال النامية.',
+    imageAlt: 'استوديو مورولاين | مواقع تحوّل الزوار إلى عملاء',
+  },
   ui: {
     skipLink: 'انتقل إلى المحتوى',
     navLabel: 'التنقل الرئيسي',
@@ -65,6 +72,17 @@ export const siteAr: SiteContent = {
     title: 'فريق خبير واحد، من الفكرة الأولى إلى أول عميل.',
     description:
       'الاستراتيجية والتصميم والتطوير على طاولة واحدة. هذا يعني تسليمًا أقل بين الفرق، وقرارات أوضح، وموقعًا يعمل ككيان واحد.',
+    interactions: {
+      groupLabel: 'ترتيب الخدمات',
+      studioOrder: 'ترتيب الاستوديو',
+      sortAlphabetically: 'ترتيب أبجدي',
+      expand: 'عرض المخرجات',
+      collapse: 'إخفاء المخرجات',
+      dragLabel: 'إعادة ترتيب الخدمة',
+      instructions: 'اسحب المقبض لإعادة الترتيب، أو ركّز عليه واستخدم مفاتيح الأسهم.',
+      updated: 'تم تحديث ترتيب الخدمات.',
+      undo: 'تراجع',
+    },
     items: [
       {
         icon: 'compass',
@@ -185,6 +203,8 @@ export const siteAr: SiteContent = {
     },
     requiredNote: 'يجب إكمال الحقول المطلوبة.',
     privacyNote: 'نحتفظ ببياناتك فقط للرد على هذا الاستفسار.',
+    privacyLabel: 'سياسة الخصوصية',
+    privacyHref: '/ar/privacy/',
     submit: 'أرسل تفاصيل المشروع',
     sending: 'جارٍ الإرسال…',
     retry: 'حاول مرة أخرى',

@@ -22,9 +22,10 @@ deployment.
 - **Brief:** hero, services, proof and FAQ sections; a lead form with validation,
   loading, error and thank-you states; a backend endpoint; mobile-first,
   performance and accessibility. All done, with fictional content only.
-- **Result on the live site:** Lighthouse mobile 100 / 100 / 100 / 100, 0 axe
-  violations and no horizontal scroll from 320 to 1440 px, 51 automated tests.
-- **Time:** about 5 hours for the brief, plus about 2 hours of optional extras
+- **Current local build:** Lighthouse mobile 100 / 100 / 100 / 100 on the deployed
+  baseline, 0 axe violations and no horizontal scroll from 320 to 1440 px in the
+  updated build, 54 automated tests.
+- **Time:** about 5 hours for the brief, plus about 3.7 hours of optional extras
   (admin inbox, dark mode and Arabic, Docker hardening). See [Time spent](#time-spent).
 - **Next steps:** see [What I would improve next](#what-i-would-improve-next).
 
@@ -58,24 +59,26 @@ Required by the brief:
 Optional extras, beyond the brief:
 
 - Leads saved to SQLite and reviewed in a password-protected admin inbox at `/admin`
-- Light and dark themes, and English or Arabic (right-to-left) on every page
+- Light and dark themes, and prerendered English or Arabic (right-to-left) pages at `/` and `/ar/`
+- Expandable service cards with animated sorting, drag/keyboard reordering and undo
+- English and Arabic privacy notices, localized social metadata and home-screen icons
 - Strict Content-Security-Policy, same-origin JSON only and per-client rate limiting
 - One Docker container with a non-root user, read-only filesystem and health checks
 
 ## Technology
 
-| Choice                       | Reason                                                                  |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| Vite + React + TypeScript    | Small static bundle, typed components and no unnecessary router or SSR  |
-| Tailwind CSS Vite plugin     | Mobile-first utilities and centralized design tokens                    |
-| Geist + IBM Plex Sans Arabic | Self-hosted fonts (Fontsource), served from our own origin              |
-| Phosphor Icons               | One consistent icon set; only the icons used end up in the bundle       |
-| Shared `validateLead()`      | One validation contract for the form and API, with no schema dependency |
-| Node HTTP server             | Serves the production files and adapts the lead handler for a VPS       |
-| Built-in `node:sqlite`       | Durable lead storage with no database server and no runtime npm package |
-| Docker multi-stage build     | Reproducible build with a small runtime containing no npm dependencies  |
-| Caddy                        | Existing VPS reverse proxy, automatic HTTPS and response compression    |
-| oxlint + Prettier + Vitest   | Consistent code quality and tests for validation and API behavior       |
+| Choice                       | Reason                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| Vite + React + TypeScript    | Small bundle, typed components and build-time prerendering, with no runtime SSR |
+| Tailwind CSS Vite plugin     | Mobile-first utilities and centralized design tokens                            |
+| Geist + IBM Plex Sans Arabic | Self-hosted fonts (Fontsource), served from our own origin                      |
+| Phosphor Icons               | One consistent icon set; only the icons used end up in the bundle               |
+| Shared `validateLead()`      | One validation contract for the form and API, with no schema dependency         |
+| Node HTTP server             | Serves the production files and adapts the lead handler for a VPS               |
+| Built-in `node:sqlite`       | Durable lead storage with no database server and no runtime npm package         |
+| Docker multi-stage build     | Reproducible build with a small runtime containing no npm dependencies          |
+| Caddy                        | Existing VPS reverse proxy, automatic HTTPS and response compression            |
+| oxlint + Prettier + Vitest   | Consistent code quality and tests for validation and API behavior               |
 
 **Why SQLite and not PostgreSQL:** I first planned PostgreSQL. For one small
 container receiving a handful of leads, SQLite gives the same durability with no
@@ -83,10 +86,11 @@ database server to run, secure or back up separately. The storage sits behind on
 module (`server/leadStore.ts`), so moving to PostgreSQL later only changes that file.
 
 No UI kit, animation library, form library, state manager, analytics or third-party
-runtime scripts are used. Motion combines CSS view timelines with small, targeted UI
-effects: staggered cards, chart bars, a floating enquiry, animated statistics and a
-scroll-progress indicator. Everything is disabled for visitors who prefer reduced
-motion.
+runtime scripts are used. Motion combines CSS view timelines with targeted effects:
+staggered cards, chart bars, animated statistics, magnetic calls to action, pointer
+spotlights, morphing icons and interruptible service-card reordering. Pointer effects
+only run on fine-pointer devices, and reduced-motion visitors get immediate content
+and controls without the movement.
 
 ## Project structure
 
@@ -99,6 +103,8 @@ shared/validateLead.ts    validation rules shared by browser and server
 shared/leads.ts           stored lead type and statuses shared with the admin UI
 index.html                landing page entry
 admin.html                admin inbox entry, served at /admin
+scripts/prerender.mjs     writes complete English and Arabic HTML at build time
+src/entry-server.tsx      React server renderer used only during the build
 src/
   components/             page sections and form controls
   content/site.ts         fictional copy and service options (English)
@@ -163,15 +169,17 @@ named volume, so they survive rebuilds and restarts. Stop it with
 
 ## Quality commands
 
-| Command                | Purpose                                                |
-| ---------------------- | ------------------------------------------------------ |
-| `npm run lint`         | Run oxlint                                             |
-| `npm run format:check` | Check Prettier formatting                              |
-| `npm test`             | Run validator, API, server, store and admin tests      |
-| `npm run build`        | Type-check and build the browser and Node bundles      |
-| `npm run qa:api`       | Exercise the real lead handler over HTTP               |
-| `npm run qa:browser`   | Check responsive layout, axe and keyboard/form flows   |
-| `npm run qa:motion`    | Verify animation, counters and reduced-motion behavior |
+| Command                   | Purpose                                                              |
+| ------------------------- | -------------------------------------------------------------------- |
+| `npm run lint`            | Run oxlint                                                           |
+| `npm run format:check`    | Check Prettier formatting                                            |
+| `npm test`                | Run validator, API, server, store and admin tests                    |
+| `npm run build`           | Type-check and build the browser and Node bundles                    |
+| `npm run qa:api`          | Exercise the real lead handler over HTTP                             |
+| `npm run qa:browser`      | Check responsive layout, axe and keyboard/form flows                 |
+| `npm run qa:motion`       | Verify animation, counters and reduced-motion behavior               |
+| `npm run qa:interactions` | Check sorting, dragging, undo, pointer effects and dark/RTL layouts  |
+| `npm run qa:prerender`    | Check static HTML, localized metadata, hydration and no-JS rendering |
 
 The browser check expects Chromium at `/usr/bin/chromium` and a running site at
 `http://127.0.0.1:5173`. Override these with `CHROME_PATH` and `BASE_URL`:
@@ -358,7 +366,7 @@ Content-Security-Policy enforced:
 - **No horizontal overflow** at any tested width
 - Keyboard skip link, FAQ, validation focus, loading, success, reset, server `422`
   and error recovery checks passed; after a failed send, focus stays on the button
-- 51 unit, API, HTTP server, store and admin tests pass
+- 54 unit, prerender, API, HTTP server, store and admin tests pass
 - Every language and theme combination (English or Arabic, light or dark) on the
   site and the inbox: 0 axe violations and no horizontal overflow at 375 and 1440 px
 - Admin inbox: 0 axe violations and no horizontal overflow at 375 and 1440 px, and
@@ -388,19 +396,20 @@ Lighthouse mobile on the live site (https://otopo.ayoubboukyoud.tech, Dec 19, 20
 
 Approximate, from my own notes.
 
-| Area                                               | Hours   |
-| -------------------------------------------------- | ------- |
-| Planning, project setup and first deploy           | 0.5     |
-| Page sections (hero, services, proof, FAQ, footer) | 1.5     |
-| Lead form, validation and API                      | 1.5     |
-| Responsive, accessibility and performance passes   | 1.0     |
-| README                                             | 0.5     |
-| **The brief (within the 5-hour limit)**            | **5.0** |
-| Optional: admin inbox and lead storage             | 1.0     |
-| Optional: dark mode and Arabic                     | 0.5     |
-| Optional: Docker, VPS and security hardening       | 0.5     |
-| Optional: motion and interaction polish            | 0.2     |
-| **Total, including extras**                        | **7.2** |
+| Area                                                  | Hours   |
+| ----------------------------------------------------- | ------- |
+| Planning, project setup and first deploy              | 0.5     |
+| Page sections (hero, services, proof, FAQ, footer)    | 1.5     |
+| Lead form, validation and API                         | 1.5     |
+| Responsive, accessibility and performance passes      | 1.0     |
+| README                                                | 0.5     |
+| **The brief (within the 5-hour limit)**               | **5.0** |
+| Optional: admin inbox and lead storage                | 1.0     |
+| Optional: dark mode and Arabic                        | 0.5     |
+| Optional: Docker, VPS and security hardening          | 0.5     |
+| Optional: motion and interaction polish               | 0.2     |
+| Optional: prerendering, audit fixes and brand refresh | 1.5     |
+| **Total, including extras**                           | **8.7** |
 
 ## What I would improve next
 
@@ -409,7 +418,7 @@ Approximate, from my own notes.
 - Add Cloudflare Turnstile and a shared rate-limit store before accepting real submissions
 - Run Playwright end-to-end tests in CI and add a real-device/screen-reader audit
 - Add privacy-friendly analytics and A/B testing only if required by the project
-- Add a headless CMS and server-rendered `/ar/` URLs if Arabic pages need to be indexed
+- Add a headless CMS if editors need to maintain the copy without a code change
 
 ## Credits
 

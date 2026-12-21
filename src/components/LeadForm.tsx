@@ -55,7 +55,7 @@ export function LeadForm() {
           </p>
         </div>
 
-        <div className="card reveal p-5 shadow-[0_30px_80px_-40px_rgb(16_36_31/0.35)] md:p-9 lg:col-span-7 dark:shadow-none">
+        <div className="card reveal p-5 shadow-[0_30px_80px_-40px_rgb(23_24_43/0.35)] md:p-9 lg:col-span-7 dark:shadow-none">
           {status === 'success' ? (
             <div className="motion-success flex min-h-[34rem] flex-col items-start justify-center py-8">
               <span className="motion-check inline-flex size-14 items-center justify-center rounded-full bg-signal text-on-signal">
@@ -318,7 +318,13 @@ export function LeadForm() {
                           : contact.submit}
                     </button>
                     <p className="m-0 max-w-[40ch] text-xs leading-relaxed text-muted">
-                      {contact.privacyNote}
+                      {contact.privacyNote}{' '}
+                      <a
+                        href={contact.privacyHref}
+                        className="font-medium text-ink underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent"
+                      >
+                        {contact.privacyLabel}
+                      </a>
                     </p>
                   </div>
                 </fieldset>

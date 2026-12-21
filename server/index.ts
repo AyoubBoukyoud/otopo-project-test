@@ -42,7 +42,8 @@ function setSecurityHeaders(response: ServerResponse) {
   response.setHeader('Content-Security-Policy', contentSecurityPolicy)
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-  response.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  response.setHeader('X-Frame-Options', 'DENY')
+  response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
   response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
 }
 
@@ -188,18 +189,32 @@ async function handleLead(
 }
 
 const notFoundPage = `<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f7f7fb" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/privacy.css" />
+    <script src="/prefs.js"></script>
     <title>Page not found — Morrowline Studio</title>
   </head>
   <body>
-    <main>
-      <h1>Page not found</h1>
-      <p>This page does not exist. <a href="/">Go to the home page</a>.</p>
-    </main>
+    <div class="container">
+      <header class="header">
+        <a class="brand" href="/" aria-label="Morrowline Studio home">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#5145cd"/><path d="M14 44V20h7l11 14 11-14h7v24h-8V31L32 44 22 31v13z" fill="#e4e1ff"/></svg>
+          <span>Morrowline</span>
+        </a>
+      </header>
+      <main>
+        <p class="eyebrow">Error 404</p>
+        <h1>Page not found</h1>
+        <p class="intro">This address does not lead to a page. The home page has everything you need.</p>
+        <p><a href="/">Return to the home page</a></p>
+      </main>
+    </div>
   </body>
 </html>
 `
@@ -270,7 +285,7 @@ async function serveStatic(request: IncomingMessage, response: ServerResponse) {
   response.setHeader('Content-Length', fileStat.size)
   response.setHeader(
     'Cache-Control',
-    pathname.startsWith('/assets/')
+    pathname.startsWith('/assets/') || pathname.startsWith('/fonts/')
       ? 'public, max-age=31536000, immutable'
       : 'no-cache',
   )

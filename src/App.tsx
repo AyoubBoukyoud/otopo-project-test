@@ -4,6 +4,7 @@ import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
 import { LeadForm } from './components/LeadForm'
+import { MotionLayer } from './components/MotionLayer'
 import { Services } from './components/Services'
 import { SocialProof } from './components/SocialProof'
 import { useSite } from './content/useSite'
@@ -17,6 +18,7 @@ function App() {
 
   return (
     <>
+      <MotionLayer />
       <div aria-hidden="true" className="scroll-progress" />
       <Header />
       <main id="main-content" tabIndex={-1}>
