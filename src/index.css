@@ -740,20 +740,22 @@ select:disabled {
       animation-range: entry 0% entry 40%;
     }
 
-    .reveal.slide-start {
-      animation-name: slide-start;
-    }
+    @media (min-width: 768px) {
+      .reveal.slide-start {
+        animation-name: slide-start;
+      }
 
-    .reveal.slide-end {
-      animation-name: slide-end;
-    }
+      .reveal.slide-end {
+        animation-name: slide-end;
+      }
 
-    [dir='rtl'] .reveal.slide-start {
-      animation-name: slide-end;
-    }
+      [dir='rtl'] .reveal.slide-start {
+        animation-name: slide-end;
+      }
 
-    [dir='rtl'] .reveal.slide-end {
-      animation-name: slide-start;
+      [dir='rtl'] .reveal.slide-end {
+        animation-name: slide-start;
+      }
     }
 
     .reveal-delay-1 {
